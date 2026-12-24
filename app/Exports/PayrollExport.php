@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -17,7 +18,7 @@ class PayrollExport implements FromCollection, WithHeadings, WithMapping
         $this->month = $month;
     }
 
-    public function collection()
+    public function collection(): Collection
     {
         return collect($this->payrollData);
     }
