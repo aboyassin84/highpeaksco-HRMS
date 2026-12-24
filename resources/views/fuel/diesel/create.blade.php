@@ -1,0 +1,95 @@
+@extends('layouts.app')
+
+@section('title', 'طلب صرف ديزل')
+
+@section('content') 
+<div class="container-fluid py-3">
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fas fa-oil-can me-2"></i> طلب صرف ديزل</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ route('fuel.diesel.store') }}">
+                @csrf
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">المشروع</label>
+                        <select name="project_id" class="form-select" id="projectSelect">
+                            <option value="">اختر المشروع...</option>
+                            @foreach($projects as $project)
+                                <option value="{{ $project->id }}" {{ $selectedProjectId == $project->id ? 'selected' : '' }}>
+                                    {{ $project->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">الموظف / المدير</label>
+                        <select name="employee_id" class="form-select" id="employeeSelect">
+                            <option value="">اختر الموظف أولاً...</option>
+                            @foreach($employees as $employee)
+                                <option value="{{ $employee->id }}" {{ $selectedEmployeeId == $employee->id ? 'selected' : '' }}>
+                                    {{ $employee->name }} @if($employee instanceof \App\Models\BoardMember) (مدير) @endif
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">السيارة</label>
+                        <select name="vehicle_id" class="form-select" required>
+                            <option value="">اختر السيارة...</option>
+                            @foreach($vehicles as $vehicle)
+                                <option value="{{ $vehicle->id }}">
+                                    {{ $vehicle->name }} ({{ $vehicle->plate_number }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">الكمية المطلوبة (لتر)</label>
+                        <input type="number" name="requested_liters" class="form-control" step="0.01" required>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">تاريخ الطلب</label>
+                        <input type="date" name="request_date" class="form-control" value="{{ date('Y-m-d') }}" required>
+                    </div>
+
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">ملاحظات</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save me-1"></i> إنشاء الطلب
+                </button>
+                <a href="{{ route('fuel.index') }}" class="btn btn-secondary">إلغاء</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('projectSelect').addEventListener('change', function() {
+        const projectId = this.value;
+        const url = new URL(window.location.href);
+        url.searchParams.set('project_id', projectId);
+        url.searchParams.delete('employee_id');
+        window.location.href = url.toString();
+    });
+
+    document.getElementById('employeeSelect').addEventListener('change', function() {
+        const projectId = document.getElementById('projectSelect').value;
+        const employeeId = this.value;
+        const url = new URL(window.location.href);
+        url.searchParams.set('project_id', projectId);
+        url.searchParams.set('employee_id', employeeId);
+        window.location.href = url.toString();
+    });
+</script>
+@endsection

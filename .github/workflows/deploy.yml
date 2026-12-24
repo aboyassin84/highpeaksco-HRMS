@@ -1,0 +1,50 @@
+name: Deploy HighPeaks HRMS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Show remote home
+        run: |
+          ssh -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            'echo USER=$(whoami); echo PWD=$(pwd); echo HOME=$HOME; ls -la'
+
+      - name: Mark this release
+        run: |
+          mkdir -p public
+          echo "${GITHUB_SHA} ${GITHUB_RUN_ID} $(date -u +%Y-%m-%dT%H:%M:%SZ)" > public/deploy-stamp.txt
+
+      - name: Upload files
+        run: |
+          set -e
+          HOST="${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}"
+          SSH_CMD="ssh -p ${{ secrets.SSH_PORT }}"
+          DIR="highpeaksco/HRMS"
+          echo "Uploading to ~/$DIR"
+          rsync -rlzct --no-perms -e "$SSH_CMD" \
+            --exclude='/.git/' --exclude='/.github/' --exclude='/.env' \
+            --exclude='/node_modules/' --exclude='/vendor/' \
+            --exclude='/storage/' --exclude='/bootstrap/cache/' \
+            ./ "$HOST:$DIR/"
+
+      - name: Clear Laravel views
+        run: |
+          set +e
+          DIR="highpeaksco/HRMS"
+          ssh -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            "if [ -f ~/$DIR/artisan ]; then cd ~/$DIR && php artisan view:clear && php artisan cache:clear && php artisan config:clear; fi"
+          true

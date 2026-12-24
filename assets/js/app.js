@@ -1,0 +1,827 @@
+window.$ = window.jQuery;
+
+console.log ("app.js تم تحميله بنجاح!");
+
+$(document).ready(function () {
+    // إعدادات عامة للـ DataTable
+    const defaultSettings = {
+        "pageLength": 50,
+        "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "الكل"]],
+        "language": {
+            "lengthMenu": "عرض _MENU_ بالصفحة",
+            "zeroRecords": "لا توجد سجلات متاحة",
+            "info": "عرض _START_ إلى _END_ من أصل _TOTAL_ سجل",
+            "infoEmpty": "لا توجد سجلات متاحة",
+            "paginate": {
+                "first": "الأولى",
+                "last": "الأخيرة",
+                "next": "التالية",
+                "previous": "السابقة"
+            },
+            "search": "", // إزالة كلمة بحث
+            "searchPlaceholder": "اكتب للبحث..."
+        },
+        "dom": '<"top-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"l<"d-flex gap-2 search-wrapper"fB>>rt<"bottom-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3"ip>',
+        "buttons": []
+    };
+
+    $('.DataTable').each(function () {
+        const table = $(this);
+        const tableId = table.attr('id');
+
+        // تخطي جدول الحضور
+        if (tableId === 'attendanceTable') return;
+
+        // التحقق من وجود أزرار في آخر عمود
+        let excludeLastCol = false;
+        table.find('tbody tr').each(function () {
+            const lastCell = $(this).find('td:last');
+            if (lastCell.find('button, a, i, .btn, .fa, .fas, .far').length > 0) {
+                excludeLastCol = true;
+                return false;
+            }
+        });
+
+        const exportColumns = excludeLastCol ? ':not(:last-child)' : ':visible';
+
+        // تنسيق متقدم للأزرار (بدون PDF)
+        const buttonsConfig = [
+            {
+                extend: 'excelHtml5',
+                text: '<i class="fas fa-file-excel"></i> Excel',
+                className: 'btn btn-success btn-sm',
+                exportOptions: { 
+                    columns: exportColumns,
+                    format: {
+                        body: function (data, row, column, node) {
+                            return $('<div>').html(data).text().trim();
+                        }
+                    }
+                },
+                title: function () {
+                    return getTableTitle(table);
+                }
+            },
+            {
+                extend: 'print',
+                text: '<i class="fas fa-print"></i> طباعة',
+                className: 'btn btn-primary btn-sm',
+                exportOptions: { 
+                    columns: exportColumns,
+                    format: {
+                        body: function (data, row, column, node) {
+                            return $('<div>').html(data).text().trim();
+                        }
+                    }
+                },
+                title: function () {
+                    return getTableTitle(table);
+                },
+                customize: function (win) {
+                    customizePrint(win, table);
+                }
+            },
+            {
+                extend: 'copy',
+                text: '<i class="fas fa-copy"></i> نسخ',
+                className: 'btn btn-secondary btn-sm',
+                exportOptions: { 
+                    columns: exportColumns,
+                    format: {
+                        body: function (data, row, column, node) {
+                            return $('<div>').html(data).text().trim();
+                        }
+                    }
+                }
+            }
+        ];
+
+        // دمج الإعدادات
+        const settings = $.extend(true, {}, defaultSettings, {
+            "buttons": buttonsConfig,
+            "drawCallback": function (settings) {
+                const api = this.api();
+                const startIndex = api.page.info().start;
+                api.rows({ page: 'current' }).nodes().each(function (node, index) {
+                    $(node).find('td:first').html(startIndex + index + 1);
+                });
+                
+                $(this).find('tbody tr').each(function(index) {
+                    if (index % 2 === 0) {
+                        $(this).addClass('even-row');
+                    } else {
+                        $(this).addClass('odd-row');
+                    }
+                });
+                
+                $(this).find('tbody tr').each(function() {
+                    $(this).find('td').each(function() {
+                        const text = $(this).text().trim();
+                        if (!isNaN(text) && text !== '') {
+                            $(this).css('text-align', 'right');
+                            $(this).css('font-weight', '500');
+                        }
+                    });
+                });
+            },
+            "initComplete": function(settings, json) {
+                $(this).addClass('table-striped table-hover');
+                
+                // ===== تنسيق عرض الصفحة (يسار) =====
+                const lengthWrapper = $(this).closest('.dataTables_wrapper').find('.dataTables_length');
+                const lengthSelect = lengthWrapper.find('select');
+                
+                lengthWrapper.css({
+                    'display': 'flex',
+                    'align-items': 'center',
+                    'gap': '6px',
+                    'flex-shrink': '0'
+                });
+                
+                // إزالة السهم من الـ select عن طريق appearance
+                lengthSelect.addClass('form-select form-select-sm');
+                lengthSelect.css({
+                    'width': '70px',
+                    'display': 'inline-block',
+                    'text-align': 'center',
+                    'text-align-last': 'center',
+                    'border-radius': '20px',
+                    'padding': '4px 10px 4px 10px',
+                    'border': '2px solid #e9ecef',
+                    'transition': 'all 0.3s ease',
+                    'font-size': '13px',
+                    'font-weight': '500',
+                    'cursor': 'pointer',
+                    'appearance': 'none',
+                    '-webkit-appearance': 'none',
+                    '-moz-appearance': 'none',
+                    'background': 'white',
+                    'background-image': 'none'
+                });
+                
+                // إضافة سهم مخصص بدلاً من السهم الأصلي
+                lengthSelect.css({
+                    'background-image': "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%236c757d'/%3E%3C/svg%3E\")",
+                    'background-repeat': 'no-repeat',
+                    'background-position': 'left 10px center',
+                    'padding-left': '28px',
+                    'padding-right': '10px'
+                });
+                
+                lengthSelect.find('option').css('text-align', 'center');
+                
+                // ===== تنسيق البحث والأزرار (وسط) =====
+                const searchWrapper = $(this).closest('.dataTables_wrapper').find('.search-wrapper');
+                const searchInput = $(this).closest('.dataTables_wrapper').find('.dataTables_filter input');
+                const buttonsWrapper = $(this).closest('.dataTables_wrapper').find('.dt-buttons');
+                
+                // ترتيب الأزرار والبحث في صف واحد مع مسافات
+                searchWrapper.css({
+                    'display': 'flex',
+                    'align-items': 'center',
+                    'justify-content': 'center',
+                    'gap': '25px', // زيادة المسافة بين العناصر
+                    'flex': '1',
+                    'margin': '0 20px'
+                });
+                
+                // تنسيق حقل البحث
+                searchInput.attr('placeholder', '🔍 اكتب للبحث...');
+                searchInput.addClass('form-control form-control-sm');
+                searchInput.css({
+                    'width': '280px',
+                    'text-align': 'center',
+                    'border-radius': '25px',
+                    'padding': '6px 20px',
+                    'border': '2px solid #e9ecef',
+                    'transition': 'all 0.3s ease',
+                    'font-size': '14px',
+                    'margin': '0'
+                });
+                
+                searchInput.on('focus', function() {
+                    $(this).css('width', '320px');
+                });
+                
+                searchInput.on('blur', function() {
+                    $(this).css('width', '280px');
+                });
+                
+                // إزالة النص "بحث:" الموجود
+                const filterWrapper = $(this).closest('.dataTables_wrapper').find('.dataTables_filter');
+                filterWrapper.contents().filter(function() {
+                    return this.nodeType === 3;
+                }).remove();
+                
+                // ===== تنسيق الأزرار =====
+                buttonsWrapper.css({
+                    'display': 'flex',
+                    'align-items': 'center',
+                    'gap': '8px',
+                    'flex-shrink': '0'
+                });
+                
+                // ===== تنسيق شريط المعلومات السفلي =====
+                const infoWrapper = $(this).closest('.dataTables_wrapper').find('.dataTables_info');
+                infoWrapper.css({
+                    'text-align': 'center',
+                    'font-size': '13px',
+                    'color': '#6c757d',
+                    'padding': '8px 0'
+                });
+            }
+        });
+
+        // تهيئة DataTable
+        const dataTable = table.DataTable(settings);
+
+        // تنسيق الجدول عند التحميل
+        table.find('thead th').each(function() {
+            $(this).css({
+                'text-align': 'center',
+                'vertical-align': 'middle',
+                'font-weight': '600',
+                'font-size': '14px',
+                'padding': '12px 8px'
+            });
+        });
+
+        table.find('tbody td').each(function() {
+            $(this).css({
+                'vertical-align': 'middle',
+                'padding': '10px 8px',
+                'font-size': '13px'
+            });
+        });
+
+    });
+
+    // دوال مساعدة
+    function getTableTitle(table) {
+        let titleText = 'تقرير الجدول';
+        const cardHeader = table.closest('.card').find('.card-header h1, .card-header h2, .card-header h3, .card-header h4, .card-header h5, .card-header h6');
+        if (cardHeader.length) {
+            titleText = cardHeader.first().text().trim();
+        } else {
+            let currentElement = table;
+            let found = false;
+            while (currentElement.length && currentElement[0] !== document.body && !found) {
+                const heading = currentElement.prevAll('h1, h2, h3, h4, h5, h6').first();
+                if (heading.length) {
+                    titleText = heading.text().trim();
+                    found = true;
+                    break;
+                }
+                currentElement = currentElement.parent();
+            }
+            if (!found) {
+                const pageHeadings = $('h1, h2, h3, h4').not('.modal h1, .modal h2, .modal h3, .modal h4').filter(function() {
+                    return $(this).closest('.modal').length === 0;
+                }).first();
+                if (pageHeadings.length) {
+                    titleText = pageHeadings.text().trim();
+                }
+            }
+        }
+        titleText = titleText.replace(/^\d+\s*[-.]?\s*/, '').trim();
+        return titleText || 'تقرير الجدول';
+    }
+
+    function customizePrint(win, table) {
+        const $body = $(win.document.body);
+        const $table = $body.find('table');
+
+        $table.find('tbody tr').each(function (index) {
+            $(this).find('td:first').html(index + 1);
+        });
+
+        const columnCount = $table.find('thead th').length;
+        const pageOrientation = columnCount > 6 ? 'landscape' : 'portrait';
+
+        const now = new Date();
+        const formattedDate = now.toLocaleDateString('en-US') + ' - ' +
+            now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        const userName = typeof currentUserName !== 'undefined' ? currentUserName : 'مستخدم غير معروف';
+        const company = typeof companyName !== 'undefined' ? companyName : 'اسم الشركة';
+        const logo = typeof logoUrl !== 'undefined' ? logoUrl : '';
+
+        let titleText = getTableTitle(table);
+
+        $body.find('.dt-print-title, h1').remove();
+
+        const styles = `
+            <style>
+                @media print {
+                    @page { 
+                        size: ${pageOrientation}; 
+                        margin: 10mm 6mm;
+                        @top-center {
+                            content: "صفحة " counter(page) " من " counter(pages);
+                            font-size: 10px;
+                            color: #666;
+                        }
+                    }
+                    
+                    * { 
+                        -webkit-print-color-adjust: exact !important; 
+                        print-color-adjust: exact !important; 
+                    }
+                    
+                    body { 
+                        font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif; 
+                        direction: rtl; 
+                        color: #2c3e50; 
+                        line-height: 1.5;
+                        margin: 0;
+                        padding: 0;
+                    }
+                    
+                    .print-header { 
+                        text-align: center; 
+                        padding: 15px 0; 
+                        border-bottom: 3px solid #2c3e50; 
+                        margin-bottom: 15px;
+                        background: #f8f9fa;
+                        border-radius: 8px;
+                        padding: 20px;
+                    }
+                    
+                    .print-header img { 
+                        max-height: 70px; 
+                        margin-bottom: 10px;
+                    }
+                    
+                    .print-header h2 { 
+                        margin: 5px 0 10px 0;
+                        font-size: 22px;
+                        color: #2c3e50;
+                        font-weight: 700;
+                    }
+                    
+                    .print-info { 
+                        display: flex; 
+                        justify-content: space-between; 
+                        font-size: 12px; 
+                        color: #495057; 
+                        border-top: 1px solid #dee2e6; 
+                        padding-top: 10px;
+                        margin-top: 10px;
+                    }
+                    
+                    .print-page-title { 
+                        text-align: center; 
+                        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+                        color: white; 
+                        font-size: 18px; 
+                        font-weight: 700; 
+                        padding: 10px 30px; 
+                        margin: 15px auto 20px auto; 
+                        display: inline-block; 
+                        border-radius: 8px; 
+                        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                        letter-spacing: 0.5px;
+                    }
+                    
+                    table { 
+                        width: 100% !important; 
+                        border-collapse: collapse !important; 
+                        background: white; 
+                        border-radius: 8px; 
+                        overflow: hidden;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+                    }
+                    
+                    thead tr { 
+                        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); 
+                        color: white; 
+                    }
+                    
+                    thead th { 
+                        text-align: center !important; 
+                        padding: 10px 8px !important; 
+                        border: 1px solid #2c3e50 !important; 
+                        font-size: 13px !important;
+                        font-weight: 700;
+                        letter-spacing: 0.3px;
+                    }
+                    
+                    tbody td { 
+                        text-align: center !important; 
+                        padding: 8px 6px !important; 
+                        border: 1px solid #dee2e6 !important; 
+                        font-size: 12px !important;
+                    }
+                    
+                    tbody tr:nth-child(even) { 
+                        background-color: #f8f9fa; 
+                    }
+                    
+                    tbody tr:hover { 
+                        background-color: #e9ecef; 
+                    }
+                    
+                    .print-footer { 
+                        margin-top: 25px; 
+                        text-align: center; 
+                        font-size: 11px; 
+                        color: #6c757d; 
+                        border-top: 2px solid #dee2e6; 
+                        padding-top: 15px;
+                        background: #f8f9fa;
+                        border-radius: 8px;
+                        padding: 15px 20px;
+                    }
+                    
+                    .print-footer p { 
+                        margin: 5px 0; 
+                    }
+                    
+                    .print-footer strong { 
+                        color: #2c3e50; 
+                    }
+                    
+                    .badge-status {
+                        display: inline-block;
+                        padding: 3px 10px;
+                        border-radius: 20px;
+                        font-size: 11px;
+                        font-weight: 600;
+                    }
+                    
+                    .badge-success { background: #28a745; color: white; }
+                    .badge-danger { background: #dc3545; color: white; }
+                    .badge-warning { background: #ffc107; color: #212529; }
+                    .badge-info { background: #17a2b8; color: white; }
+                    
+                    .no-print {
+                        display: none !important;
+                    }
+                    
+                    caption, title, .dt-print-title, body > h1:first-of-type { 
+                        display: none !important; 
+                    }
+                }
+            </style>
+        `;
+
+        const header = `
+            <div class="print-header">
+                ${logo ? `<img src="${logo}" alt="الشعار">` : ''}
+                <h2>${company}</h2>
+                <div class="print-info">
+                    <div><strong>📅 التاريخ:</strong> ${formattedDate}</div>
+                    <div><strong>👤 الطباعة بواسطة:</strong> ${userName}</div>
+                </div>
+            </div>
+            <div style="text-align: center;">
+                <div class="print-page-title">${titleText}</div>
+            </div>
+        `;
+
+        const footer = `
+            <div class="print-footer">
+                <p><strong>${company}</strong> - تم إنشاء هذا التقرير بواسطة منظومة الشؤون الإدارية</p>
+                <p style="font-size: 10px; color: #999; margin-top: 5px;">
+                    تم الطباعة في ${formattedDate} | الصفحة <span class="page-number"></span>
+                </p>
+            </div>
+        `;
+
+        $(win.document.head).append(styles);
+        $body.prepend(header);
+        $body.append(footer);
+
+        $table.find('tbody td').each(function() {
+            const text = $(this).text().trim();
+            if (!isNaN(text) && text !== '' && text.length > 0) {
+                $(this).css('text-align', 'center');
+                $(this).css('font-weight', '500');
+            }
+        });
+
+        $table.find('tbody td').each(function() {
+            const text = $(this).text().trim().toLowerCase();
+            const statusColors = {
+                'نشط': 'badge-success',
+                'مفعل': 'badge-success',
+                'موافق': 'badge-success',
+                'غير نشط': 'badge-danger',
+                'معطل': 'badge-danger',
+                'مرفوض': 'badge-danger',
+                'قيد الانتظار': 'badge-warning',
+                'معلق': 'badge-warning',
+                'جديد': 'badge-info',
+                'مكتمل': 'badge-success'
+            };
+            
+            for (const [key, value] of Object.entries(statusColors)) {
+                if (text === key) {
+                    $(this).html(`<span class="badge-status ${value}">${$(this).text()}</span>`);
+                    break;
+                }
+            }
+        });
+    }
+
+    // إضافة CSS إضافي للجدول
+    const additionalStyles = `
+        <style>
+            .DataTable {
+                border-radius: 8px;
+                overflow: hidden;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            }
+            
+            .DataTable thead th {
+                background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+                color: white;
+                font-weight: 600;
+                text-align: center;
+                padding: 12px 8px;
+                border: none;
+                font-size: 14px;
+            }
+            
+            .DataTable tbody td {
+                padding: 10px 8px;
+                vertical-align: middle;
+                font-size: 13px;
+                border-color: #e9ecef;
+            }
+            
+            .DataTable tbody tr:hover {
+                background-color: #f1f3f5 !important;
+                transition: background-color 0.3s ease;
+            }
+            
+            .DataTable .even-row {
+                background-color: #ffffff;
+            }
+            
+            .DataTable .odd-row {
+                background-color: #f8f9fa;
+            }
+            
+            .dataTables_wrapper .top-bar {
+                padding: 10px 0;
+                background: white;
+                border-radius: 8px;
+                display: flex !important;
+                flex-wrap: wrap !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                gap: 5px !important;
+            }
+            
+            .dataTables_wrapper .bottom-bar {
+                padding: 10px 0;
+                background: white;
+                border-radius: 8px;
+            }
+            
+            /* تنسيق عرض الصفحة - يسار */
+            .dataTables_length {
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+                flex-shrink: 0 !important;
+            }
+            
+            .dataTables_length select {
+                width: 70px !important;
+                text-align: center !important;
+                text-align-last: center !important;
+                border-radius: 20px !important;
+                padding: 4px 18px 4px 10px !important;
+                border: 2px solid #e9ecef !important;
+                transition: all 0.3s ease !important;
+                font-size: 13px !important;
+                font-weight: 500 !important;
+                cursor: pointer !important;
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                background: white !important;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%236c757d'/%3E%3C/svg%3E") !important;
+                background-repeat: no-repeat !important;
+                background-position: left 10px center !important;
+                padding-left: 28px !important;
+            }
+            
+            .dataTables_length select:focus {
+                border-color: #2c3e50 !important;
+                box-shadow: 0 0 0 0.2rem rgba(44, 62, 80, 0.1) !important;
+            }
+            
+            .dataTables_length select option {
+                text-align: center !important;
+            }
+            
+            /* تنسيق البحث والأزرار - وسط مع مسافة أكبر */
+            .search-wrapper {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 80px !important; /* مسافة أكبر بين الأزرار والبحث */
+                flex: 1 !important;
+                margin: 0 20px !important;
+            }
+            
+            .dataTables_filter {
+                display: flex !important;
+                align-items: center !important;
+            }
+            
+            .dataTables_filter input {
+                width: 280px !important;
+                text-align: center !important;
+                border-radius: 25px !important;
+                padding: 6px 20px !important;
+                border: 2px solid #e9ecef !important;
+                transition: all 0.3s ease !important;
+                font-size: 14px !important;
+                margin: 0 !important;
+            }
+            
+            .dataTables_filter input:focus {
+                border-color: #2c3e50 !important;
+                box-shadow: 0 0 0 0.2rem rgba(44, 62, 80, 0.1) !important;
+                width: 320px !important;
+            }
+            
+            /* تنسيق الأزرار */
+            .dt-buttons {
+                display: flex !important;
+                align-items: center !important;
+                gap: 8px !important;
+                flex-shrink: 0 !important;
+            }
+            
+            .dt-buttons .btn {
+                border-radius: 20px !important;
+                padding: 6px 18px !important;
+                font-size: 13px !important;
+                margin: 0 !important;
+                transition: all 0.3s ease !important;
+                white-space: nowrap !important;
+            }
+            
+            .dt-buttons .btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            }
+            
+            /* تنسيق التنقل بين الصفحات */
+            .dataTables_paginate .paginate_button {
+                border-radius: 20px !important;
+                padding: 6px 14px !important;
+                margin: 0 2px !important;
+                border: 1px solid #dee2e6 !important;
+                background: white !important;
+                color: #2c3e50 !important;
+                transition: all 0.3s ease !important;
+            }
+            
+            .dataTables_paginate .paginate_button:hover {
+                background: #2c3e50 !important;
+                color: white !important;
+                border-color: #2c3e50 !important;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(44, 62, 80, 0.2);
+            }
+            
+            .dataTables_paginate .paginate_button.current {
+                background: #2c3e50 !important;
+                color: white !important;
+                border-color: #2c3e50 !important;
+            }
+            
+            .dataTables_info {
+                text-align: center !important;
+                font-size: 13px !important;
+                color: #6c757d !important;
+                padding: 8px 0 !important;
+            }
+            
+            @media (max-width: 992px) {
+                .top-bar {
+                    flex-direction: column !important;
+                    align-items: stretch !important;
+                    gap: 10px !important;
+                }
+                
+                .search-wrapper {
+                    flex-wrap: wrap !important;
+                    justify-content: center !important;
+                    margin: 5px 0 !important;
+                    gap: 15px !important;
+                }
+                
+                .dataTables_filter input {
+                    width: 100% !important;
+                    max-width: 300px !important;
+                }
+                
+                .dataTables_filter input:focus {
+                    width: 100% !important;
+                    max-width: 320px !important;
+                }
+                
+                .dt-buttons .btn {
+                    font-size: 11px !important;
+                    padding: 4px 12px !important;
+                }
+            }
+            
+            @media (max-width: 576px) {
+                .top-bar {
+                    flex-direction: column !important;
+                    align-items: center !important;
+                }
+                
+                .dataTables_length {
+                    width: 100% !important;
+                    justify-content: center !important;
+                }
+                
+                .search-wrapper {
+                    flex-direction: column !important;
+                    width: 100% !important;
+                    gap: 10px !important;
+                }
+                
+                .dataTables_filter input {
+                    width: 100% !important;
+                    max-width: 100% !important;
+                }
+                
+                .dt-buttons {
+                    flex-wrap: wrap !important;
+                    justify-content: center !important;
+                }
+            }
+        </style>
+    `;
+
+    $('head').append(additionalStyles);
+});
+
+
+
+$(document).ready(function () {
+    $('.select2').select2({
+        allowClear: true,
+        width: '100%'
+    });
+
+    $(document).on('select2:open', function () {
+        setTimeout(() => {
+            let searchField = document.querySelector('.select2-container--open .select2-search__field');
+            if (searchField) {
+                searchField.focus();
+            }
+        }, 100);
+    });
+});
+
+
+// استعادة اللون المحفوظ عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function () {
+    const savedColor = localStorage.getItem('background-color');
+    if (savedColor) {
+        document.body.style.backgroundColor = savedColor;
+    }
+});
+
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.delete-category').forEach(button => {
+        button.addEventListener('click', function () {
+            let categoryId = this.getAttribute('data-id');
+
+            Swal.fire({
+                title: "هل أنت متأكد من الحذف؟",
+                text: "لن يمكنك التراجع عن هذا!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#d33",
+                cancelButtonColor: "#3085d6",
+                confirmButtonText: "نعم، احذف!",
+                cancelButtonText: "إلغاء"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    let form = document.createElement('form');
+                    form.method = "POST";
+                    form.action = `/categories/${categoryId}`;
+                    form.innerHTML = `
+                            @csrf
+                            @method('DELETE')
+                        `;
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        });
+    });
+});
+
