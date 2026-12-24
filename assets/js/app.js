@@ -3,6 +3,30 @@ window.$ = window.jQuery;
 console.log ("app.js تم تحميله بنجاح!");
 
 $(document).ready(function () {
+    $(document).on('init.dt', function (e, settings) {
+        if (!settings || !settings.nTable) return;
+        if (settings.nTable.id === 'attendanceTable') return;
+        const $wrap = $(settings.nTableWrapper);
+        if (!$wrap.length || $wrap.data('hrmsToolbar')) return;
+        $wrap.data('hrmsToolbar', true);
+
+        const $length = $wrap.find('.dataTables_length').first();
+        const $filter = $wrap.find('.dataTables_filter').first();
+        const $buttons = $wrap.find('div.dt-buttons').first();
+        if (!$filter.length && !$buttons.length) return;
+
+        const $bar = $('<div class="hrms-dt-toolbar"></div>');
+        if ($length.length) $bar.append($length);
+        if ($filter.length) $bar.append($filter);
+        if ($buttons.length) $bar.append($buttons);
+        $wrap.prepend($bar);
+
+        $filter.find('input').addClass('hrms-dt-search').attr('placeholder', 'ابحث في الجدول...');
+        $filter.contents().filter(function () {
+            return this.nodeType === 3;
+        }).remove();
+    });
+
     // إعدادات عامة للـ DataTable
     const defaultSettings = {
         "pageLength": 50,
@@ -186,26 +210,8 @@ $(document).ready(function () {
                 });
                 
                 // تنسيق حقل البحث
-                searchInput.attr('placeholder', '🔍 اكتب للبحث...');
-                searchInput.addClass('form-control form-control-sm');
-                searchInput.css({
-                    'width': '280px',
-                    'text-align': 'center',
-                    'border-radius': '25px',
-                    'padding': '6px 20px',
-                    'border': '2px solid #e9ecef',
-                    'transition': 'all 0.3s ease',
-                    'font-size': '14px',
-                    'margin': '0'
-                });
-                
-                searchInput.on('focus', function() {
-                    $(this).css('width', '320px');
-                });
-                
-                searchInput.on('blur', function() {
-                    $(this).css('width', '280px');
-                });
+                searchInput.attr('placeholder', 'ابحث في الجدول...');
+                searchInput.addClass('form-control form-control-sm hrms-dt-search');
                 
                 // إزالة النص "بحث:" الموجود
                 const filterWrapper = $(this).closest('.dataTables_wrapper').find('.dataTables_filter');
@@ -307,7 +313,7 @@ $(document).ready(function () {
 
         let titleText = getTableTitle(table);
 
-        $body.find('.dt-print-title, h1').remove();
+        $body.find('.print-header, .print-page-title, .print-footer, .dt-print-title, h1').remove();
 
         const styles = `
             <style>
@@ -338,48 +344,50 @@ $(document).ready(function () {
                     
                     .print-header { 
                         text-align: center; 
-                        padding: 15px 0; 
-                        border-bottom: 3px solid #2c3e50; 
-                        margin-bottom: 15px;
-                        background: #f8f9fa;
-                        border-radius: 8px;
-                        padding: 20px;
+                        margin-bottom: 14px;
+                        background: linear-gradient(180deg, #0a2f52 0%, #163a6b 100%);
+                        border-bottom: 4px solid #c9a24b; 
+                        border-radius: 12px;
+                        padding: 18px 20px 14px;
+                        color: #fff;
                     }
                     
                     .print-header img { 
                         max-height: 70px; 
                         margin-bottom: 10px;
+                        background: #fff;
+                        border-radius: 10px;
+                        padding: 6px;
                     }
                     
                     .print-header h2 { 
-                        margin: 5px 0 10px 0;
+                        margin: 6px 0 10px 0;
                         font-size: 22px;
-                        color: #2c3e50;
-                        font-weight: 700;
+                        color: #f5d78a;
+                        font-weight: 800;
                     }
                     
                     .print-info { 
                         display: flex; 
                         justify-content: space-between; 
                         font-size: 12px; 
-                        color: #495057; 
-                        border-top: 1px solid #dee2e6; 
+                        color: #e2e8f0; 
+                        border-top: 1px solid rgba(245, 215, 138, 0.35); 
                         padding-top: 10px;
                         margin-top: 10px;
                     }
                     
                     .print-page-title { 
                         text-align: center; 
-                        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-                        color: white; 
+                        background: linear-gradient(180deg, #c9a24b 0%, #a9842f 100%);
+                        color: #0a2f52; 
                         font-size: 18px; 
-                        font-weight: 700; 
+                        font-weight: 800; 
                         padding: 10px 30px; 
-                        margin: 15px auto 20px auto; 
+                        margin: 12px auto 18px auto; 
                         display: inline-block; 
-                        border-radius: 8px; 
-                        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-                        letter-spacing: 0.5px;
+                        border-radius: 999px; 
+                        letter-spacing: 0.4px;
                     }
                     
                     table { 
@@ -392,17 +400,19 @@ $(document).ready(function () {
                     }
                     
                     thead tr { 
-                        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); 
-                        color: white; 
+                        background: linear-gradient(180deg, #0a2f52 0%, #163a6b 100%); 
+                        color: #f5d78a; 
                     }
                     
                     thead th { 
                         text-align: center !important; 
                         padding: 10px 8px !important; 
-                        border: 1px solid #2c3e50 !important; 
+                        border: 1px solid #0a2f52 !important; 
+                        border-bottom: 3px solid #c9a24b !important;
                         font-size: 13px !important;
-                        font-weight: 700;
+                        font-weight: 800;
                         letter-spacing: 0.3px;
+                        color: #f5d78a !important;
                     }
                     
                     tbody td { 
@@ -533,13 +543,14 @@ $(document).ready(function () {
             }
             
             .DataTable thead th {
-                background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-                color: white;
-                font-weight: 600;
+                background: linear-gradient(180deg, #0a2f52 0%, #163a6b 100%);
+                color: #f5d78a;
+                font-weight: 800;
                 text-align: center;
                 padding: 12px 8px;
                 border: none;
-                font-size: 14px;
+                border-bottom: 3px solid #c9a24b;
+                font-size: 13px;
             }
             
             .DataTable tbody td {
@@ -633,20 +644,23 @@ $(document).ready(function () {
             }
             
             .dataTables_filter input {
-                width: 280px !important;
+                width: 100% !important;
+                max-width: 460px !important;
+                height: 42px !important;
                 text-align: center !important;
-                border-radius: 25px !important;
-                padding: 6px 20px !important;
-                border: 2px solid #e9ecef !important;
+                border-radius: 999px !important;
+                padding: 8px 18px !important;
+                border: 2px solid #c9a24b !important;
                 transition: all 0.3s ease !important;
-                font-size: 14px !important;
-                margin: 0 !important;
+                font-size: 15px !important;
+                font-weight: 700 !important;
+                margin: 0 auto !important;
+                color: #0a2f52 !important;
             }
             
             .dataTables_filter input:focus {
-                border-color: #2c3e50 !important;
-                box-shadow: 0 0 0 0.2rem rgba(44, 62, 80, 0.1) !important;
-                width: 320px !important;
+                border-color: #0a2f52 !important;
+                box-shadow: 0 0 0 4px rgba(10, 47, 82, 0.12) !important;
             }
             
             /* تنسيق الأزرار */
@@ -691,9 +705,9 @@ $(document).ready(function () {
             }
             
             .dataTables_paginate .paginate_button.current {
-                background: #2c3e50 !important;
-                color: white !important;
-                border-color: #2c3e50 !important;
+                background: #0a2f52 !important;
+                color: #f5d78a !important;
+                border-color: #0a2f52 !important;
             }
             
             .dataTables_info {
@@ -764,6 +778,21 @@ $(document).ready(function () {
     `;
 
     $('head').append(additionalStyles);
+
+    if ($.fn.dataTable && $.fn.dataTable.ext && $.fn.dataTable.ext.buttons && $.fn.dataTable.ext.buttons.print) {
+        const printBtn = $.fn.dataTable.ext.buttons.print;
+        const origAction = printBtn.action;
+        printBtn.action = function (e, dt, node, config) {
+            const prev = config.customize;
+            config.customize = function (win) {
+                if (typeof prev === 'function') {
+                    prev(win);
+                }
+                customizePrint(win, $(dt.table().node()));
+            };
+            return origAction.call(this, e, dt, node, config);
+        };
+    }
 });
 
 

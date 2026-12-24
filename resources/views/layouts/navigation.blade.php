@@ -12,9 +12,10 @@
         <i class="fas fa-search"></i>
         <span class="nav-finder-label">ابحث عن صفحة</span>
     </button>
+<div class="sidebar-alerts">
 @can('التنبيهات')
     <div class="notification-box">
-        <a href="{{ route('dashboard') }}" class="notification-bell">
+        <a href="{{ route('dashboard') }}" class="notification-bell" title="لوحة التنبيهات">
             <i class="fas fa-bell"></i>
             <span class="notification-dot"></span>
         </a>
@@ -32,17 +33,11 @@
     </div>
 @endif
 @can('تنبيه العقود و الاجازات')
-<li class="nav-item" style="margin: 8px 12px;">
-    <a href="{{ route('notifications.index') }}" class="nav-link d-flex align-items-center justify-content-between" 
-       style="background: rgba(255, 215, 0, 0.12); border-radius: 10px; padding: 10px 15px; border: 1px solid rgba(255, 215, 0, 0.15); transition: all 0.3s ease;">
-        <div class="d-flex align-items-center">
-            <i class="fas fa-bell" style="color: #ffd700; font-size: 1.1rem;"></i>
-            <span class="sidebar-text ms-2" style="color: #ffd700; font-weight: 500;">التنبيهات</span>
-        </div>
-        <span class="badge rounded-pill" id="notification-badge-sidebar" 
-              style="background: #dc3545; color: white; font-size: 0.7rem; padding: 4px 10px; min-width: 24px; text-align: center; display: none; transition: all 0.3s ease;">
-            0
-        </span>
+<li class="nav-item sidebar-alert-item">
+    <a href="{{ route('notifications.index') }}" class="nav-link sidebar-alert-link" title="تنبيهات العقود والإجازات">
+        <i class="fas fa-bell"></i>
+        <span class="sidebar-text">التنبيهات</span>
+        <span class="badge rounded-pill sidebar-alert-badge" id="notification-badge-sidebar">0</span>
     </a>
 </li>
 @endcan
@@ -87,14 +82,15 @@
     @endphp
 
     @if($overdueCount > 0)
-        <li class="nav-item" id="overdue-alert">
-            <a href="{{ route('leave_passes.report_page') }}" class="nav-link d-flex align-items-center position-relative">
-                <i class="fas fa-hourglass-end text-danger" style="animation: ring 1s ease infinite;"></i>
-                <span class="ms-2">تجاوز</span>
-                <span class="badge bg-danger rounded-pill ms-auto pulse" id="alert-count">{{ $overdueCount }}</span>
+        <li class="nav-item sidebar-alert-item" id="overdue-alert">
+            <a href="{{ route('leave_passes.report_page') }}" class="nav-link sidebar-alert-link is-overdue" title="تجاوزات التصاريح">
+                <i class="fas fa-hourglass-end"></i>
+                <span class="sidebar-text">تجاوز</span>
+                <span class="badge rounded-pill sidebar-alert-badge is-danger pulse" id="alert-count">{{ $overdueCount }}</span>
             </a>
         </li>
     @endif
+</div>
 
     <style>
         @keyframes ring {
@@ -114,6 +110,13 @@
             0% { transform: scale(1); }
             50% { transform: scale(1.2); }
             100% { transform: scale(1); }
+        }
+        @keyframes pulse-badge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+        .sidebar-alert-link.is-overdue i {
+            animation: ring 1s ease infinite;
         }
     </style>
 
@@ -1039,6 +1042,76 @@
 
 <!-- التنسيقات -->
 <style>
+    .sidebar-alerts {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin: 8px 10px 12px;
+        padding: 10px 8px;
+        border: 1px solid rgba(245, 215, 138, 0.18);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.04);
+    }
+    .sidebar-alerts .notification-box {
+        width: auto;
+        padding: 0;
+        border: 0;
+        text-align: center;
+    }
+    .sidebar-alerts .notification-bell {
+        width: 100%;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(13, 59, 102, 0.65);
+        box-shadow: none;
+        border: 1px solid rgba(245, 215, 138, 0.22);
+    }
+    .sidebar-alert-item {
+        list-style: none;
+        margin: 0 !important;
+    }
+    .sidebar-alert-link {
+        justify-content: flex-start !important;
+        gap: 8px;
+        min-height: 42px;
+        padding: 8px 12px !important;
+        border-radius: 12px !important;
+        background: rgba(245, 215, 138, 0.12) !important;
+        border: 1px solid rgba(245, 215, 138, 0.22) !important;
+        color: #f5d78a !important;
+    }
+    .sidebar-alert-link.is-overdue {
+        background: rgba(220, 38, 38, 0.14) !important;
+        border-color: rgba(248, 113, 113, 0.35) !important;
+        color: #fecaca !important;
+    }
+    .sidebar-alert-link i {
+        margin: 0 !important;
+        width: 1.2em;
+        text-align: center;
+        color: inherit !important;
+    }
+    .sidebar-alert-badge {
+        margin-right: auto !important;
+        min-width: 26px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #dc3545;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+        text-align: center;
+        display: none;
+    }
+    .sidebar-alert-badge.is-danger,
+    .sidebar-alert-badge[id="alert-count"] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #notification-badge-sidebar { display: none; }
+
     .notification-box {
         width: 100%;
         text-align: center;
@@ -1063,7 +1136,7 @@
 
     .notification-bell:hover {
         background: #1e3a8a;
-        transform: scale(1.15) rotate(-10deg);
+        transform: scale(1.06);
         color: white;
     }
 
@@ -1116,13 +1189,68 @@
     }
 
     .sidebar.collapsed .notification-box {
-        padding: 10px 0;
+        padding: 0;
+        width: auto;
     }
 
     .sidebar.collapsed .notification-bell {
-        width: 38px;
-        height: 38px;
-        font-size: 18px;
+        width: 42px;
+        height: 42px;
+        font-size: 16px;
+        border-radius: 12px;
+        transform: none;
+    }
+
+    .sidebar.collapsed .sidebar-alerts {
+        margin: 6px 8px 10px;
+        padding: 8px 0;
+        align-items: center;
+        gap: 8px;
+    }
+    .sidebar.collapsed .sidebar-alert-item {
+        width: auto;
+    }
+    .sidebar.collapsed .sidebar-alert-link {
+        width: 42px;
+        height: 42px;
+        min-height: 42px;
+        padding: 0 !important;
+        justify-content: center !important;
+        margin: 0 auto;
+    }
+    .sidebar.collapsed .sidebar-alert-link .sidebar-text {
+        display: none !important;
+    }
+    .sidebar.collapsed .sidebar-alert-badge {
+        position: absolute;
+        top: -5px;
+        left: -5px;
+        margin: 0 !important;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 4px;
+        font-size: 10px;
+        line-height: 18px;
+        z-index: 2;
+    }
+    .sidebar.collapsed .nav-link {
+        transform: none !important;
+    }
+    .sidebar.collapsed .nav-link:hover,
+    .sidebar.collapsed .nav-link.active {
+        transform: none !important;
+    }
+    .sidebar.collapsed .nav-link > i,
+    .sidebar.collapsed .nav-link i {
+        margin: 0 !important;
+        font-size: 16px;
+    }
+    .sidebar.collapsed .dropdown-menu {
+        display: none !important;
+    }
+    .sidebar.collapsed .sidebar-brand {
+        padding: 12px 8px;
+        justify-content: center;
     }
 
     .sidebar {
