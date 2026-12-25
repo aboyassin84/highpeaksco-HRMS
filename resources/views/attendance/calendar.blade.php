@@ -83,17 +83,8 @@
 </div>
 
 <style>
-body:has(.ac-page) main.py-5{padding-top:4px;padding-bottom:12px}
-body:has(.ac-page) main > .container.mt-4{
-    max-width:100%!important;
-    width:100%!important;
-    padding-inline:10px!important;
-    margin-top:0!important;
-}
-body:has(.ac-page) main > .container > .row{margin:0}
-body:has(.ac-page) main > .container > .row > [class*="col-"]{padding:0}
-.card:has(.ac-page){background:transparent;border:none;box-shadow:none;padding:0}
-.ac-page{width:100%;max-width:none;margin:0;padding:0 0 20px}
+.card:has(.ac-page){background:transparent;border:none;box-shadow:none}
+.ac-page{width:100%;padding-bottom:20px}
 .ac-hero{display:flex;justify-content:space-between;gap:12px;align-items:center;background:linear-gradient(135deg,#0f2744,#1e3a8a 58%,#c9a84c);color:#fff;border-radius:16px;padding:12px 16px;margin-bottom:10px}
 .ac-hero-brand{display:flex;gap:10px;align-items:center;min-width:0}
 .ac-hero-brand img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:10px;padding:4px;flex:0 0 auto}
