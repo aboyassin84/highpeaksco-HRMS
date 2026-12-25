@@ -1906,7 +1906,8 @@ Route::middleware(['auth'])->group(function () {
     
     // إضافة صلاحية جديدة
     Route::post('/permissions', [PermissionController::class, 'store'])->name('permissions.store');
-    
+
+    Route::post('/permissions/sync-matrix', [PermissionController::class, 'syncMatrix'])->name('permissions.sync-matrix');
     
     // حذف صلاحية
     Route::delete('/permissions/{permission}', [PermissionController::class, 'destroy'])->name('permissions.destroy');

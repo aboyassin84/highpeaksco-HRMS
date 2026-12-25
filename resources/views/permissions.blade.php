@@ -20,9 +20,14 @@
                     <h4 class="mb-0 fw-bold text-white"><i class="fas fa-lock me-2"></i>إدارة الصلاحيات</h4>
                     <p class="mb-0 mt-1 text-white-50 small">لكل صفحة عرض، وإن كان بها إضافة أو تعديل أو إجراء آخر يظهر في عموده</p>
                 </div>
-                <div>
+                <div class="d-flex align-items-center flex-wrap gap-2">
                     <span class="badge bg-light text-dark px-3 py-2 rounded-pill"><i class="fas fa-users me-1"></i> {{ $users->count() }} مستخدم</span>
-                    <span class="badge bg-light text-dark px-3 py-2 rounded-pill ms-2"><i class="fas fa-tags me-1"></i> {{ $permissions->count() }} صلاحية</span>
+                    <span class="badge bg-light text-dark px-3 py-2 rounded-pill"><i class="fas fa-tags me-1"></i> {{ $permissions->count() }} صلاحية</span>
+                    @if(auth()->user()->role === 'admin')
+                    <button type="button" class="btn btn-warning btn-sm rounded-pill fw-bold" id="syncMatrixBtn">
+                        <i class="fas fa-right-left me-1"></i> ترحيل الصلاحيات الحالية
+                    </button>
+                    @endif
                 </div>
             </div>
         </div>
@@ -381,6 +386,30 @@ $(document).ready(function () {
 
     $('.perm-group').addClass('collapsed');
     $('.perm-group').first().removeClass('collapsed');
+
+    $('#syncMatrixBtn').on('click', function () {
+        var $btn = $(this);
+        Swal.fire({
+            icon: 'question',
+            title: 'ترحيل الصلاحيات؟',
+            text: 'سيتم توزيع الإضافة والتعديل والحذف والطباعة العامة على صفحات كل مستخدم حسب ما يراه. الصلاحيات القديمة لن تُحذف.',
+            showCancelButton: true,
+            confirmButtonText: 'ترحيل',
+            cancelButtonText: 'إلغاء',
+            confirmButtonColor: '#0a2f52'
+        }).then(function (result) {
+            if (!result.isConfirmed) return;
+            $btn.prop('disabled', true);
+            $.post('{{ route("permissions.sync-matrix") }}', { _token: '{{ csrf_token() }}' })
+                .done(function (response) {
+                    Swal.fire({ icon: 'success', title: 'تم الترحيل', text: response.message }).then(function () { location.reload(); });
+                })
+                .fail(function (xhr) {
+                    Swal.fire({ icon: 'error', title: 'خطأ', text: (xhr.responseJSON && xhr.responseJSON.message) || 'تعذر الترحيل' });
+                })
+                .always(function () { $btn.prop('disabled', false); });
+        });
+    });
 });
 </script>
 @endsection

@@ -158,4 +158,22 @@ class PermissionController extends Controller
         ]);
     }
 
+    public function syncMatrix()
+    {
+        if (auth()->user()->role !== 'admin' && !auth()->user()->can('الصلاحيات')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح لك بهذا الإجراء.',
+            ], 403);
+        }
+
+        $result = HrmsPermission::syncLegacyAssignments(false);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم ترحيل الصلاحيات: '.$result['attached'].' صلاحية لـ '.$result['users'].' مستخدم. الصلاحيات القديمة لم تُحذف.',
+            'result' => $result,
+        ]);
+    }
+
 }

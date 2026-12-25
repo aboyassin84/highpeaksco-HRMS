@@ -118,7 +118,7 @@ return [
             'icon' => 'fa-fingerprint',
             'module' => 'الحضور و الانصراف',
             'pages' => [
-                ['name' => 'الحضور و الانصراف', 'icon' => 'fa-fingerprint', 'actions' => ['view', 'create', 'edit', 'print'], 'routes' => ['attendances.*']],
+                ['name' => 'الحضور و الانصراف', 'icon' => 'fa-fingerprint', 'actions' => ['view', 'create', 'edit', 'delete', 'print'], 'routes' => ['attendances.*']],
                 ['name' => 'إدارة المذكرات', 'icon' => 'fa-note-sticky', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['memos.*']],
                 ['name' => 'تنبيهات الحركة اليومية', 'icon' => 'fa-truck', 'actions' => ['view'], 'routes' => ['daily_movement_alerts.*']],
             ],
