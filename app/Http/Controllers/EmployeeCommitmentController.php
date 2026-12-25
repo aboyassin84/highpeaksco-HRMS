@@ -47,22 +47,23 @@ class EmployeeCommitmentController extends Controller
         $projectEmployees = collect();
         if ($projectId) {
             $projectEmployees = Employee::where('project_id', $projectId)
-                ->orderByDesc('is_active')
+                ->where('is_active', true)
                 ->orderBy('name')
-                ->get(['id', 'name', 'job_number', 'is_active']);
+                ->get(['id', 'name', 'job_number']);
         }
 
         $report = null;
         if ($employeeId) {
             $employee = Employee::with(['project', 'department', 'shift', 'documents', 'createdBy', 'updatedBy'])
+                ->where('is_active', true)
                 ->find($employeeId);
             if ($employee && in_array((int) $employee->project_id, $projectIds, true)) {
                 if (!$projectId) {
                     $projectId = (int) $employee->project_id;
                     $projectEmployees = Employee::where('project_id', $projectId)
-                        ->orderByDesc('is_active')
+                        ->where('is_active', true)
                         ->orderBy('name')
-                        ->get(['id', 'name', 'job_number', 'is_active']);
+                        ->get(['id', 'name', 'job_number']);
                 }
                 $report = $this->buildReport($employee, $from, $to, $user);
             }
@@ -89,17 +90,16 @@ class EmployeeCommitmentController extends Controller
         abort_unless($projectId && in_array($projectId, $projectIds, true), 403);
 
         $rows = Employee::where('project_id', $projectId)
-            ->orderByDesc('is_active')
+            ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'job_number', 'is_active']);
+            ->get(['id', 'name', 'job_number']);
 
         return response()->json(
             $rows->map(fn ($row) => [
                 'id' => $row->id,
                 'name' => $row->name,
                 'job_number' => (string) ($row->job_number ?: $row->id),
-                'is_active' => (bool) $row->is_active,
-                'text' => $row->name.' — '.($row->job_number ?: $row->id).($row->is_active ? '' : ' (منتهي)'),
+                'text' => $row->name.' — '.($row->job_number ?: $row->id),
             ])->values()
         );
     }
@@ -192,18 +192,13 @@ class EmployeeCommitmentController extends Controller
         $canSeeSalary = $user->can('عرض المرتبات') && !$hideSalary;
 
         $salaryChanges = collect();
-        $jobChanges = collect();
         if (Schema::hasTable('employee_histories')) {
-            $history = EmployeeHistory::with('changer')
+            $salaryChanges = EmployeeHistory::with('changer')
                 ->where('employee_id', $employee->id)
+                ->where('change_type', 'salary_change')
                 ->orderByDesc('change_date')
                 ->orderByDesc('id')
                 ->get();
-            $salaryChanges = $history->where('change_type', 'salary_change')->values();
-            $jobChanges = $history->filter(function ($row) use ($from, $to) {
-                $date = optional($row->change_date)->toDateString();
-                return $date && $date >= $from && $date <= $to;
-            })->values();
         }
 
         $penalties = collect();
@@ -334,7 +329,6 @@ class EmployeeCommitmentController extends Controller
             'canSeeSalary' => $canSeeSalary,
             'hideSalary' => $hideSalary,
             'salaryChanges' => $salaryChanges,
-            'jobChanges' => $jobChanges,
             'penalties' => $penalties,
             'bonuses' => $bonuses,
             'gaps' => $gaps,

@@ -122,11 +122,11 @@
             </div>
             <div class="col-md-3">
                 <label class="cm-label">الموظف</label>
-                <select name="employee_id" id="employee_id" class="form-select" required>
+                <select name="employee_id" id="employee_id" class="form-select cm-emp-select" required data-placeholder="ابحث بالاسم أو الرقم الوظيفي">
                     <option value="">اختر الموظف</option>
                     @foreach($projectEmployees as $pe)
                         <option value="{{ $pe->id }}" @selected((int)$employeeId === (int)$pe->id)>
-                            {{ $pe->name }} — {{ $pe->job_number ?: $pe->id }}{{ $pe->is_active ? '' : ' (منتهي)' }}
+                            {{ $pe->name }} — {{ $pe->job_number ?: $pe->id }}
                         </option>
                     @endforeach
                 </select>
@@ -156,9 +156,6 @@
         <div class="cm-actions no-print mb-3">
             <button type="button" class="btn btn-dark rounded-pill" onclick="window.print()"><i class="fas fa-print me-1"></i> طباعة</button>
             <a class="btn btn-outline-secondary rounded-pill" href="{{ route('employees.show', $emp) }}">ملف الموظف</a>
-            @can('التغييرات الوظيفية')
-                <a class="btn btn-outline-dark rounded-pill" href="{{ route('employee-changes.history', ['employee_id' => $emp->id]) }}">سجل التغييرات</a>
-            @endcan
         </div>
 
         <article class="cm-sheet">
@@ -261,7 +258,7 @@
                 </section>
 
                 <section class="cm-sec">
-                    <h3><i class="fas fa-money-bill-wave"></i> الراتب وحركات التغيير</h3>
+                    <h3><i class="fas fa-money-bill-wave"></i> الراتب الحالي وتغييرات الراتب</h3>
                     <div class="cm-pad">
                         @if(!$r['canSeeSalary'])
                             <div class="cm-empty">لا توجد صلاحية لعرض الراتب، أو الراتب مخفي لهذا الموظف.</div>
@@ -368,36 +365,6 @@
                     @endif
                 </section>
 
-                <section class="cm-sec">
-                    <h3><i class="fas fa-arrows-rotate"></i> حركات وظيفية خلال الفترة</h3>
-                    @if($r['jobChanges']->isEmpty())
-                        <div class="cm-empty">لا توجد حركات وظيفية في هذه الفترة</div>
-                    @else
-                        <table class="cm-table">
-                            <thead>
-                                <tr>
-                                    <th>التاريخ</th>
-                                    <th>النوع</th>
-                                    <th>من</th>
-                                    <th>إلى</th>
-                                    <th>السبب</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($r['jobChanges'] as $change)
-                                    <tr>
-                                        <td>{{ optional($change->change_date)->format('d/m/Y') }}</td>
-                                        <td>{{ \App\Models\EmployeeHistory::changeTypes()[$change->change_type] ?? $change->change_type }}</td>
-                                        <td>{{ $change->old_value ?: '—' }}</td>
-                                        <td>{{ $change->new_value ?: '—' }}</td>
-                                        <td>{{ $change->reason ?: '—' }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
-                </section>
-
                 <div class="d-flex flex-wrap justify-content-between" style="font-size:12px;font-weight:700;color:#64748b;">
                     <div>الرقم الوظيفي: {{ $emp->job_number ?: ('EMP-'.$emp->id) }} — مدة الخدمة: {{ $r['serviceText'] }}</div>
                     <div>التعيين: {{ $r['hireDate'] ? $r['hireDate']->format('d/m/Y') : '—' }} — آخر حضور في الفترة: {{ $r['lastAttendance'] ? \Carbon\Carbon::parse($r['lastAttendance']->date)->format('d/m/Y') : '—' }}</div>
@@ -416,6 +383,24 @@ $(function () {
     var $project = $('#project_id');
     var $employee = $('#employee_id');
 
+    function bindEmployeeSearch() {
+        if (!$employee.length || !$.fn.select2) return;
+        if ($employee.hasClass('select2-hidden-accessible')) {
+            try { $employee.select2('destroy'); } catch (e) {}
+        }
+        $employee.select2({
+            width: '100%',
+            dir: 'rtl',
+            placeholder: 'ابحث بالاسم أو الرقم الوظيفي',
+            allowClear: true,
+            minimumResultsForSearch: 0,
+            language: {
+                noResults: function () { return 'لا توجد نتائج'; },
+                searching: function () { return 'جاري البحث...'; }
+            }
+        });
+    }
+
     function fillEmployees(rows) {
         $employee.empty().append($('<option>', { value: '', text: 'اختر الموظف' }));
         (rows || []).forEach(function (row) {
@@ -425,8 +410,10 @@ $(function () {
                 selected: String(row.id) === String(current)
             }));
         });
-        $employee.trigger('change');
+        bindEmployeeSearch();
     }
+
+    bindEmployeeSearch();
 
     $project.on('change', function () {
         current = '';
@@ -436,12 +423,13 @@ $(function () {
             return;
         }
         $employee.empty().append($('<option>', { value: '', text: 'جاري التحميل...' }));
-        $employee.trigger('change');
+        bindEmployeeSearch();
         $.getJSON(url, { project_id: id })
             .done(fillEmployees)
             .fail(function () {
+                fillEmployees([]);
                 $employee.empty().append($('<option>', { value: '', text: 'تعذر جلب الموظفين' }));
-                $employee.trigger('change');
+                bindEmployeeSearch();
             });
     });
 });
