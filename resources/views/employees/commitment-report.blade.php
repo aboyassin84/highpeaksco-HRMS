@@ -86,10 +86,27 @@
 .cm-chip { border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 12px; }
 .cm-chip.bad { background: #fef2f2; color: #b42318; border: 1px solid #fecaca; }
 .cm-chip.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-.cm-alert { display: flex; gap: 8px; align-items: center; padding: 9px 12px; border-radius: 12px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
-.cm-alert.bad { background: #fef2f2; color: #991b1b; }
-.cm-alert.warn { background: #fffbeb; color: #92400e; }
-.cm-alert.muted { background: #f1f5f9; color: #334155; }
+.cm-flags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.cm-flag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid #e6edf5; border-radius: 999px;
+    padding: 5px 12px 5px 5px; font-size: 12.5px; font-weight: 800; color: #0a2f52;
+    box-shadow: 0 6px 16px rgba(11,28,51,.06);
+}
+.cm-flag .ico {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center; color: #fff; font-size: 12px; flex-shrink: 0;
+}
+.cm-flag.warn { background: #fffaf0; border-color: #ead9a8; }
+.cm-flag.warn .ico { background: #c9a24b; }
+.cm-flag.bad { background: #fff7f6; border-color: #f0c4c0; }
+.cm-flag.bad .ico { background: #b42318; }
+.cm-flag.info { background: #f3fafb; border-color: #b7dce3; }
+.cm-flag.info .ico { background: #0e7490; }
+.cm-flag.file { background: #f4f7fb; border-color: #c9d7e8; }
+.cm-flag.file .ico { background: #1d4f86; }
+.cm-flag.muted { background: #f8fafc; border-color: #d9e3ee; }
+.cm-flag.muted .ico { background: #64748b; }
 .cm-salary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cm-salary .box { background: #f7fafc; border: 1px solid #e6edf5; border-radius: 14px; padding: 12px; text-align: center; }
 .cm-salary .box b { display: block; font-size: 1.25rem; color: #0a2f52; }
@@ -194,9 +211,14 @@
 
             <div class="cm-body">
                 @if($r['alerts'])
-                    @foreach($r['alerts'] as $alert)
-                        <div class="cm-alert {{ $alert['type'] }}"><i class="fas fa-circle-exclamation"></i> {{ $alert['text'] }}</div>
-                    @endforeach
+                    <div class="cm-flags">
+                        @foreach($r['alerts'] as $alert)
+                            <span class="cm-flag {{ $alert['type'] }}">
+                                <span class="ico"><i class="fas {{ $alert['icon'] ?? 'fa-circle-exclamation' }}"></i></span>
+                                {{ $alert['text'] }}
+                            </span>
+                        @endforeach
+                    </div>
                 @endif
 
                 <div class="cm-kpis">

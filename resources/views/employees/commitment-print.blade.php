@@ -13,7 +13,7 @@
     <title>تقرير التزام الموظف — {{ $emp->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/hrms-print.css') }}?v=20261225s">
+    <link rel="stylesheet" href="{{ asset('assets/css/hrms-print.css') }}?v=20261225t">
 </head>
 <body class="hp-print">
     <div class="hp-toolbar no-print">
@@ -63,9 +63,11 @@
         <p class="hp-note">{{ $r['scoreExplain'] }}. نسبة الالتزام رقم واحد: تبدأ من نسبة الحضور ثم تُخصم أيام التأخير والانصراف المبكر ونقص البصمة.</p>
 
         @if($r['alerts'])
-            @foreach($r['alerts'] as $alert)
-                <div class="hp-alert {{ $alert['type'] }}">{{ $alert['text'] }}</div>
-            @endforeach
+            <div class="hp-flags">
+                @foreach($r['alerts'] as $alert)
+                    <span class="hp-flag {{ $alert['type'] }}">{{ $alert['text'] }}</span>
+                @endforeach
+            </div>
         @endif
 
         <div class="hp-kpis is-6">

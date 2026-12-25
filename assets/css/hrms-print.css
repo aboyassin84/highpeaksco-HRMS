@@ -309,6 +309,30 @@ html, body.hp-print {
 .hp-alert.warn { background: #fffbeb; color: #92400e; }
 .hp-alert.bad { background: #fef2f2; color: #991b1b; }
 .hp-alert.muted { background: #f1f5f9; color: #334155; }
+.hp-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.hp-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 3px 10px 3px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid;
+}
+.hp-flag::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+.hp-flag.warn { background: #fffaf0; color: #92400e; border-color: #ead9a8; }
+.hp-flag.bad { background: #fff7f6; color: #991b1b; border-color: #f0c4c0; }
+.hp-flag.info { background: #f3fafb; color: #0e7490; border-color: #b7dce3; }
+.hp-flag.file { background: #f4f7fb; color: #1d4f86; border-color: #c9d7e8; }
+.hp-flag.muted { background: #f8fafc; color: #334155; border-color: #d9e3ee; }
 .hp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .hp-chip {
     border-radius: 999px;

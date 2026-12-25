@@ -243,29 +243,29 @@ class EmployeeCommitmentController extends Controller
 
         $alerts = [];
         if ($statusCounts['absent'] >= 3) {
-            $alerts[] = ['type' => 'bad', 'text' => 'غياب مرتفع خلال الفترة ('.$statusCounts['absent'].' يوم)'];
+            $alerts[] = ['type' => 'bad', 'icon' => 'fa-user-slash', 'text' => 'غياب مرتفع · '.$statusCounts['absent'].' يوم'];
         }
         if ($statusCounts['late'] >= 5) {
-            $alerts[] = ['type' => 'warn', 'text' => 'تأخير متكرر ('.$statusCounts['late'].' يوم)'];
+            $alerts[] = ['type' => 'warn', 'icon' => 'fa-clock', 'text' => 'تأخير متكرر · '.$statusCounts['late'].' يوم'];
         }
         if ($noFingerprint >= 3) {
-            $alerts[] = ['type' => 'warn', 'text' => 'بصمة ناقصة في '.$noFingerprint.' أيام حضور'];
+            $alerts[] = ['type' => 'info', 'icon' => 'fa-fingerprint', 'text' => 'بصمة ناقصة · '.$noFingerprint.' أيام'];
         }
         if ($contractEnd && $contractEnd->lte(now()->addDays(30))) {
-            $alerts[] = ['type' => $contractEnd->isPast() ? 'bad' : 'warn', 'text' => $contractEnd->isPast()
-                ? 'عقد العمل منتهٍ في '.$contractEnd->format('d/m/Y')
-                : 'عقد العمل ينتهي خلال '.(int) $contractEnd->diffInDays(now()).' يوم'];
+            $alerts[] = ['type' => $contractEnd->isPast() ? 'bad' : 'warn', 'icon' => 'fa-file-signature', 'text' => $contractEnd->isPast()
+                ? 'عقد منتهٍ · '.$contractEnd->format('d/m/Y')
+                : 'عقد ينتهي خلال '.(int) $contractEnd->diffInDays(now()).' يوم'];
         }
         if ($censusExpiry && !$censusExpiry->isFuture()) {
-            $alerts[] = ['type' => 'bad', 'text' => 'بطاقة الحصر منتهية'];
+            $alerts[] = ['type' => 'bad', 'icon' => 'fa-id-card', 'text' => 'بطاقة الحصر منتهية'];
         } elseif ($censusExpiry && $censusExpiry->diffInDays(now()) <= 60) {
-            $alerts[] = ['type' => 'warn', 'text' => 'بطاقة الحصر تنتهي قريباً'];
+            $alerts[] = ['type' => 'warn', 'icon' => 'fa-id-card', 'text' => 'بطاقة الحصر تنتهي قريباً'];
         }
         if ($gaps['total'] > 0) {
-            $alerts[] = ['type' => 'warn', 'text' => 'نواقص في الملف: '.$gaps['total'].' بند'];
+            $alerts[] = ['type' => 'file', 'icon' => 'fa-folder-open', 'text' => 'نواقص الملف · '.$gaps['total'].' بند'];
         }
         if (!$employee->is_active) {
-            $alerts[] = ['type' => 'muted', 'text' => 'الموظف منتهي الخدمة'];
+            $alerts[] = ['type' => 'muted', 'icon' => 'fa-user-minus', 'text' => 'منتهي الخدمة'];
         }
 
         $photo = $employee->photo
