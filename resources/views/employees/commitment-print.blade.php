@@ -13,7 +13,7 @@
     <title>تقرير التزام الموظف — {{ $emp->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/hrms-print.css') }}?v=20261225r">
+    <link rel="stylesheet" href="{{ asset('assets/css/hrms-print.css') }}?v=20261225s">
 </head>
 <body class="hp-print">
     <div class="hp-toolbar no-print">
@@ -22,7 +22,7 @@
     </div>
 
     <article class="hp-sheet">
-        <header class="hp-head">
+        <header class="hp-head is-compact">
             <div class="hp-head-side">
                 <div>التاريخ: {{ now()->format('d/m/Y H:i') }}</div>
                 <div>الرقم الوظيفي: {{ $jobNumber }}</div>
@@ -32,21 +32,13 @@
                     <img src="{{ asset('img/logoo.jpg') }}" alt="الشعار" onerror="this.style.display='none'">
                 </div>
                 <h1>{{ $company }}</h1>
-                <small>إدارة الموارد البشرية</small>
+                <small>تقرير التزام الموظف</small>
             </div>
             <div class="hp-head-side is-left">
                 <div>بنغازي - ليبيا</div>
-                <div>info@highpeaksco.com</div>
+                <div>من {{ $r['from']->format('d/m/Y') }} إلى {{ $r['to']->format('d/m/Y') }}</div>
             </div>
         </header>
-
-        <div class="hp-doc-title">
-            <h2>تقرير التزام الموظف</h2>
-        </div>
-        <p class="hp-note" style="text-align:center;margin-top:-8px;">
-            الفترة: {{ $r['from']->format('d/m/Y') }} → {{ $r['to']->format('d/m/Y') }}
-            ({{ (int) $r['days'] }} يوم)
-        </p>
 
         <section class="hp-emp-line">
             <div class="hp-photo">
@@ -59,7 +51,7 @@
             <div>
                 <h3>{{ $emp->name }}</h3>
                 <p>{{ $emp->job_title ?: '—' }} — {{ $emp->project->name ?? '—' }}</p>
-                <p>{{ $emp->department->name ?? 'بدون قسم' }}@if($emp->shift) — {{ $emp->shift->name }}@endif</p>
+                <p>{{ $emp->department->name ?? 'بدون قسم' }}@if($emp->shift) — {{ $emp->shift->name }}@endif — {{ (int) $r['days'] }} يوم</p>
             </div>
             <div class="hp-grade-mini {{ $r['grade']['key'] }}">
                 <small>نسبة الالتزام</small>

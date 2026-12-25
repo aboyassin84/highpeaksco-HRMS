@@ -181,7 +181,7 @@
                         <span class="cm-pill">{{ $emp->is_active ? 'على رأس العمل' : 'منتهي الخدمة' }}</span>
                         <span class="cm-pill">{{ $emp->department->name ?? 'بدون قسم' }}</span>
                         @if($emp->shift)<span class="cm-pill">{{ $emp->shift->name }}</span>@endif
-                        <span class="cm-pill">{{ $r['from']->format('d/m/Y') }} → {{ $r['to']->format('d/m/Y') }}</span>
+                        <span class="cm-pill">من {{ $r['from']->format('d/m/Y') }} إلى {{ $r['to']->format('d/m/Y') }}</span>
                         <span class="cm-pill">{{ (int) $r['days'] }} يوم</span>
                     </div>
                 </div>

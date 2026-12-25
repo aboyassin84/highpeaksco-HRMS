@@ -70,6 +70,17 @@ html, body.hp-print {
     border-bottom: 3px solid var(--hp-navy);
     position: relative;
 }
+.hp-head.is-compact {
+    gap: 8px;
+    padding-bottom: 6px;
+}
+.hp-head.is-compact .hp-logo {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 2px;
+}
+.hp-head.is-compact .hp-brand h1 { font-size: 15px; }
+.hp-head.is-compact .hp-head-side { font-size: 10px; line-height: 1.55; }
 
 .hp-head::after {
     content: "";
