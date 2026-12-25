@@ -110,6 +110,20 @@
 .cm-salary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cm-salary .box { background: #f7fafc; border: 1px solid #e6edf5; border-radius: 14px; padding: 12px; text-align: center; }
 .cm-salary .box b { display: block; font-size: 1.25rem; color: #0a2f52; }
+.cm-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.cm-sum .box {
+    border: 1px solid #e6edf5; border-radius: 14px; padding: 10px 12px;
+    background: #f7fafc; display: flex; justify-content: space-between; gap: 8px; align-items: center;
+}
+.cm-sum .box.penalty { background: #fff7f6; border-color: #f0c4c0; }
+.cm-sum .box.bonus { background: #f3fbf6; border-color: #b7e4c7; }
+.cm-sum .box.total { background: #0a2f52; color: #fff; border-color: #0a2f52; }
+.cm-sum .box.total b, .cm-sum .box.total small { color: #f5d78a; }
+.cm-sum span { font-weight: 800; color: #0a2f52; }
+.cm-sum small { display: block; font-size: 11px; color: #64748b; font-weight: 700; }
+.cm-sum b { font-size: 1.05rem; color: #b42318; white-space: nowrap; }
+.cm-sum .box.bonus b { color: #047857; }
+.cm-sum .box.total span { color: #fff; }
 .cm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media print {
     .cm-filters, .cm-actions, .emp-toolbar, nav, footer, .hrms-topbar, .cm-hero { display: none !important; }
@@ -364,38 +378,56 @@
                 </section>
 
                 <section class="cm-sec">
-                    <h3><i class="fas fa-scale-balanced"></i> الجزاءات والمكافآت خلال الفترة</h3>
+                    <h3><i class="fas fa-scale-balanced"></i> الخصومات والمكافآت خلال الفترة</h3>
                     @if($r['penalties']->isEmpty() && $r['bonuses']->isEmpty())
-                        <div class="cm-empty">لا توجد جزاءات أو مكافآت في هذه الفترة</div>
+                        <div class="cm-empty">لا توجد خصومات أو مكافآت في هذه الفترة</div>
                     @else
-                        <table class="cm-table">
-                            <thead>
-                                <tr>
-                                    <th>النوع</th>
-                                    <th>التاريخ</th>
-                                    <th>المبلغ</th>
-                                    <th>البيان</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($r['penalties'] as $item)
-                                    <tr>
-                                        <td>جزاء</td>
-                                        <td>{{ $item->applied_date ? \Carbon\Carbon::parse($item->applied_date)->format('d/m/Y') : '—' }}</td>
-                                        <td>{{ number_format((float)$item->amount, 2) }}</td>
-                                        <td>{{ $item->notes ?: optional($item->penalty)->name ?: '—' }}</td>
-                                    </tr>
-                                @endforeach
-                                @foreach($r['bonuses'] as $item)
-                                    <tr>
-                                        <td>مكافأة</td>
-                                        <td>{{ $item->applied_date ? \Carbon\Carbon::parse($item->applied_date)->format('d/m/Y') : '—' }}</td>
-                                        <td>{{ number_format((float)$item->amount, 2) }}</td>
-                                        <td>{{ $item->notes ?: ($item->bonus_type ?? '—') }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                        <div class="cm-pad">
+                            @if($r['penaltyGroups'])
+                                <div class="cm-sum">
+                                    @foreach($r['penaltyGroups'] as $group)
+                                        <div class="box penalty">
+                                            <div>
+                                                <span>{{ $group['label'] }}</span>
+                                                <small>{{ $group['qtyText'] }} · {{ $group['count'] }} خصم
+                                                    @if($group['from'])
+                                                        · من {{ $group['from']->format('d/m') }} إلى {{ $group['to']->format('d/m') }}
+                                                    @endif
+                                                </small>
+                                            </div>
+                                            <b>{{ number_format($group['amount'], 2) }}</b>
+                                        </div>
+                                    @endforeach
+                                    <div class="box total">
+                                        <div>
+                                            <span>إجمالي الخصومات</span>
+                                            <small>{{ $r['penalties']->count() }} حركة مجمّعة في {{ count($r['penaltyGroups']) }} بنود</small>
+                                        </div>
+                                        <b>{{ number_format($r['penaltyTotal'], 2) }}</b>
+                                    </div>
+                                </div>
+                            @endif
+                            @if($r['bonusGroups'])
+                                <div class="cm-sum">
+                                    @foreach($r['bonusGroups'] as $group)
+                                        <div class="box bonus">
+                                            <div>
+                                                <span>{{ $group['label'] }}</span>
+                                                <small>{{ $group['qtyText'] }} · {{ $group['count'] }} مكافأة</small>
+                                            </div>
+                                            <b>{{ number_format($group['amount'], 2) }}</b>
+                                        </div>
+                                    @endforeach
+                                    <div class="box total">
+                                        <div>
+                                            <span>إجمالي المكافآت</span>
+                                            <small>{{ $r['bonuses']->count() }} حركة</small>
+                                        </div>
+                                        <b>{{ number_format($r['bonusTotal'], 2) }}</b>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
                     @endif
                 </section>
 

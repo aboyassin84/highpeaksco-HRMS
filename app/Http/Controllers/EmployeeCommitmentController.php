@@ -335,6 +335,10 @@ class EmployeeCommitmentController extends Controller
             'salaryChanges' => $salaryChanges,
             'penalties' => $penalties,
             'bonuses' => $bonuses,
+            'penaltyGroups' => $this->summarizeMoneyRows($penalties, 'penalty'),
+            'bonusGroups' => $this->summarizeMoneyRows($bonuses, 'bonus'),
+            'penaltyTotal' => (float) $penalties->sum('amount'),
+            'bonusTotal' => (float) $bonuses->sum('amount'),
             'gaps' => $gaps,
             'alerts' => $alerts,
             'serviceText' => $serviceText,
@@ -410,6 +414,92 @@ class EmployeeCommitmentController extends Controller
             return ['key' => 'mid', 'label' => 'متوسط', 'hint' => 'يحتاج متابعة بسيطة'];
         }
         return ['key' => 'weak', 'label' => 'ضعيف', 'hint' => 'يحتاج متابعة إدارية'];
+    }
+
+    private function summarizeMoneyRows($rows, string $kind): array
+    {
+        $groups = [];
+        foreach ($rows as $item) {
+            $meta = $this->classifyMoneyRow($item, $kind);
+            $key = $meta['key'];
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'key' => $key,
+                    'label' => $meta['label'],
+                    'kind' => $kind,
+                    'unit' => $meta['unit'],
+                    'qty' => 0.0,
+                    'count' => 0,
+                    'amount' => 0.0,
+                    'from' => null,
+                    'to' => null,
+                ];
+            }
+            $groups[$key]['count']++;
+            $groups[$key]['qty'] += $meta['qty'];
+            $groups[$key]['amount'] += (float) $item->amount;
+            $date = $item->applied_date ? Carbon::parse($item->applied_date) : null;
+            if ($date) {
+                if (!$groups[$key]['from'] || $date->lt($groups[$key]['from'])) {
+                    $groups[$key]['from'] = $date;
+                }
+                if (!$groups[$key]['to'] || $date->gt($groups[$key]['to'])) {
+                    $groups[$key]['to'] = $date;
+                }
+            }
+        }
+
+        $list = array_values($groups);
+        usort($list, fn ($a, $b) => $b['amount'] <=> $a['amount']);
+
+        return array_map(function ($row) {
+            $qty = $row['qty'];
+            $qtyText = abs($qty - round($qty)) < 0.05
+                ? (string) (int) round($qty)
+                : rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.');
+            $row['qty'] = $qty;
+            $row['qtyText'] = $qtyText.' '.$row['unit'];
+            return $row;
+        }, $list);
+    }
+
+    private function classifyMoneyRow($item, string $kind): array
+    {
+        $notes = trim((string) ($item->notes ?? ''));
+        $named = $kind === 'penalty'
+            ? trim((string) optional($item->penalty)->name)
+            : trim((string) ($item->bonus_type ?? ''));
+        $hay = $notes.' '.$named;
+
+        if ($kind === 'penalty') {
+            if (mb_stripos($hay, 'غياب') !== false) {
+                return ['key' => 'absent', 'label' => 'غياب بخصم', 'qty' => $this->parseQty($notes, 1), 'unit' => 'يوم'];
+            }
+            if (mb_stripos($hay, 'انصراف مبكر') !== false) {
+                return ['key' => 'early', 'label' => 'انصراف مبكر', 'qty' => $this->parseQty($notes, 1), 'unit' => 'ساعة'];
+            }
+            if (mb_stripos($hay, 'تأخير') !== false) {
+                return ['key' => 'late', 'label' => 'تأخيرات تراكمية', 'qty' => $this->parseQty($notes, 1), 'unit' => 'مرة'];
+            }
+        }
+
+        $label = $named !== '' ? $named : ($notes !== '' ? trim((string) preg_split('/[:：]/u', $notes)[0]) : ($kind === 'bonus' ? 'مكافأة' : 'جزاء آخر'));
+        $unit = $kind === 'bonus' ? 'مكافأة' : 'قيد';
+
+        return [
+            'key' => $kind.'-'.md5(mb_strtolower($label)),
+            'label' => $label,
+            'qty' => $this->parseQty($notes, 1),
+            'unit' => $unit,
+        ];
+    }
+
+    private function parseQty(string $notes, float $default = 1): float
+    {
+        if (preg_match('/(\d+(?:\.\d+)?)/u', $notes, $m)) {
+            return (float) $m[1];
+        }
+        return $default;
     }
 
     private function missingProfile(Employee $employee): array

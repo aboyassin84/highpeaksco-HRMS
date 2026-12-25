@@ -207,36 +207,63 @@
         </section>
 
         <section class="hp-sec">
-            <h4>الجزاءات والمكافآت خلال الفترة</h4>
+            <h4>الخصومات والمكافآت خلال الفترة</h4>
             @if($r['penalties']->isEmpty() && $r['bonuses']->isEmpty())
-                <div class="hp-empty">لا توجد جزاءات أو مكافآت في هذه الفترة</div>
+                <div class="hp-empty">لا توجد خصومات أو مكافآت في هذه الفترة</div>
             @else
                 <table class="hp-table">
                     <thead>
                         <tr>
-                            <th>النوع</th>
-                            <th>التاريخ</th>
+                            <th>البند</th>
+                            <th>الكمية</th>
+                            <th>عدد الحركات</th>
+                            <th>الفترة</th>
                             <th>المبلغ</th>
-                            <th>البيان</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($r['penalties'] as $item)
+                        @foreach($r['penaltyGroups'] as $group)
                             <tr>
-                                <td>جزاء</td>
-                                <td>{{ $item->applied_date ? \Carbon\Carbon::parse($item->applied_date)->format('d/m/Y') : '—' }}</td>
-                                <td>{{ number_format((float)$item->amount, 2) }}</td>
-                                <td>{{ $item->notes ?: optional($item->penalty)->name ?: '—' }}</td>
+                                <td>خصم · {{ $group['label'] }}</td>
+                                <td>{{ $group['qtyText'] }}</td>
+                                <td>{{ $group['count'] }}</td>
+                                <td>
+                                    @if($group['from'])
+                                        {{ $group['from']->format('d/m/Y') }} → {{ $group['to']->format('d/m/Y') }}
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td>{{ number_format($group['amount'], 2) }}</td>
                             </tr>
                         @endforeach
-                        @foreach($r['bonuses'] as $item)
+                        @if($r['penaltyGroups'])
                             <tr>
-                                <td>مكافأة</td>
-                                <td>{{ $item->applied_date ? \Carbon\Carbon::parse($item->applied_date)->format('d/m/Y') : '—' }}</td>
-                                <td>{{ number_format((float)$item->amount, 2) }}</td>
-                                <td>{{ $item->notes ?: ($item->bonus_type ?? '—') }}</td>
+                                <td colspan="4"><b>إجمالي الخصومات</b></td>
+                                <td><b>{{ number_format($r['penaltyTotal'], 2) }}</b></td>
+                            </tr>
+                        @endif
+                        @foreach($r['bonusGroups'] as $group)
+                            <tr>
+                                <td>مكافأة · {{ $group['label'] }}</td>
+                                <td>{{ $group['qtyText'] }}</td>
+                                <td>{{ $group['count'] }}</td>
+                                <td>
+                                    @if($group['from'])
+                                        {{ $group['from']->format('d/m/Y') }} → {{ $group['to']->format('d/m/Y') }}
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td>{{ number_format($group['amount'], 2) }}</td>
                             </tr>
                         @endforeach
+                        @if($r['bonusGroups'])
+                            <tr>
+                                <td colspan="4"><b>إجمالي المكافآت</b></td>
+                                <td><b>{{ number_format($r['bonusTotal'], 2) }}</b></td>
+                            </tr>
+                        @endif
                     </tbody>
                 </table>
             @endif
