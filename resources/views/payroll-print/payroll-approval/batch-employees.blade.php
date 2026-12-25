@@ -34,6 +34,20 @@
     .dt-toolbar .dt-buttons { justify-self: end; }
     .dt-toolbar .dt-button { margin-inline-start: 6px !important; }
     .dept-chip { border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 999px; padding: 4px 10px; font-weight: 700; }
+    .dept-bar { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .dept-all-btn {
+        border: 0;
+        border-radius: 999px;
+        padding: 8px 18px;
+        font-weight: 800;
+        background: #c9a24b;
+        color: #0f172a;
+        box-shadow: 0 0 0 3px rgba(201,162,75,.35);
+    }
+    .dept-all-btn:hover { background: #b8923a; color: #0f172a; }
+    .dept-all-btn.is-on { background: #be123c; color: #fff; box-shadow: 0 0 0 3px rgba(190,18,60,.28); }
+    .dept-all-btn.is-on:hover { background: #9f1239; color: #fff; }
+    .dept-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .emp-search {
         width: min(420px, 100%);
         border: 2px solid #0f766e;
@@ -44,7 +58,7 @@
     }
     .tab-print-btn { white-space: nowrap; }
     @media (max-width: 800px) { .money-strip { display: block; } .money-box { margin-bottom: 8px; } }
-    @media print { .no-print, .navbar, footer, .btn, .proj-tab, .filter-tab, .tab-print-btn, .emp-search { display: none !important; } }
+    @media print { .no-print, .navbar, footer, .btn, .proj-tab, .filter-tab, .tab-print-btn, .emp-search, .dept-all-btn { display: none !important; } }
 </style>
 <div class="p-3" dir="rtl">
     @include('payroll-print.payroll-approval.partials.batch-hero', [
@@ -109,13 +123,18 @@
                             <div class="picked-money"></div>
                         </div>
                     </div>
-                        <div class="d-flex flex-wrap gap-2 mb-3">
+                        <div class="dept-bar">
+                            <button type="button" class="dept-all-btn" data-project="{{ $bundle['project']->id }}">
+                                <i class="fas fa-check-double me-1"></i><span class="dept-all-label">اختيار الكل</span>
+                            </button>
+                            <div class="dept-chips">
                             @foreach($bundle['departments'] as $department)
                                 <label class="dept-chip">
                                     <input type="checkbox" class="dept-toggle" data-project="{{ $bundle['project']->id }}" data-department="{{ $department }}">
                                     {{ $department }}
                                 </label>
                             @endforeach
+                            </div>
                         </div>
                         @endif
                         <div class="filter-row flex-wrap align-items-center">
@@ -377,6 +396,7 @@ function refreshPane(pane) {
     if (pickedMoney) paintMoney(pickedMoney, moneyParts(picked));
     var badge = document.querySelector('.tab-count[data-project="' + pane.dataset.project + '"]');
     if (badge) badge.textContent = left.length;
+    syncDeptAllButton(pane);
 }
 function refreshAll() {
     var pickedTotal = 0;
@@ -401,6 +421,39 @@ document.querySelectorAll('.project-pane').forEach(function (pane) {
             var dt = paneTable(pane);
             if (dt) dt.draw();
         });
+    });
+});
+function paneSelectable(pane) {
+    return paneRows(pane).filter(function (row) {
+        return row.dataset.approved !== '1' && row.querySelector('.emp-check');
+    });
+}
+function paneAllPicked(pane) {
+    var open = paneSelectable(pane);
+    return open.length > 0 && open.every(rowChecked);
+}
+function setPanePicked(pane, checked) {
+    paneSelectable(pane).forEach(function (row) {
+        var emp = row.querySelector('.emp-check');
+        if (emp) emp.checked = checked;
+    });
+    pane.querySelectorAll('.dept-toggle').forEach(function (box) { box.checked = checked; });
+}
+function syncDeptAllButton(pane) {
+    var btn = pane.querySelector('.dept-all-btn');
+    if (!btn) return;
+    var allOn = paneAllPicked(pane);
+    btn.classList.toggle('is-on', allOn);
+    var label = btn.querySelector('.dept-all-label');
+    var icon = btn.querySelector('i');
+    if (label) label.textContent = allOn ? 'إلغاء الكل' : 'اختيار الكل';
+    if (icon) icon.className = allOn ? 'fas fa-times me-1' : 'fas fa-check-double me-1';
+}
+document.querySelectorAll('.dept-all-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var pane = btn.closest('.project-pane');
+        setPanePicked(pane, !paneAllPicked(pane));
+        refreshAll();
     });
 });
 document.querySelectorAll('.dept-toggle').forEach(function (box) {
