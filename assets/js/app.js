@@ -808,13 +808,32 @@ $(document).ready(function () {
         };
     }
 
+    function hrmsSelectShouldSkip($el) {
+        const el = $el[0];
+        return $el.attr('data-no-select2') !== undefined
+            || $el.hasClass('no-select2')
+            || $el.hasClass('letter-type-native')
+            || $el.hasClass('tom-select')
+            || $el.hasClass('tomselected')
+            || $el.hasClass('ts-hidden-accessible')
+            || !!el.tomselect
+            || $el.next('.ts-wrapper').length
+            || $el.parent().is('.ts-wrapper, .ts-control')
+            || $el.closest('.letter-type-box, .ts-wrapper, .custom-select-wrap, .dataTables_length, .dt-length').length;
+    }
+
     function hrmsEnhanceSelects(root) {
         if (!$.fn.select2) return;
         $(root || document).find('select').each(function () {
             const $el = $(this);
+            if (hrmsSelectShouldSkip($el)) {
+                if ($el.hasClass('select2-hidden-accessible')) {
+                    try { $el.select2('destroy'); } catch (e) {}
+                }
+                $el.next('.select2-container').remove();
+                return;
+            }
             if ($el.hasClass('select2-hidden-accessible')) return;
-            if ($el.attr('data-no-select2') !== undefined || $el.hasClass('no-select2')) return;
-            if ($el.closest('.dataTables_length, .dt-length').length) return;
             const size = parseInt($el.attr('size') || '1', 10);
             if (size > 1) return;
 

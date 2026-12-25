@@ -82,7 +82,7 @@
                         <div class="col-12 form-kicker"><i class="fas fa-pen-nib"></i> بيانات الإفادة</div>
                         <div class="col-md-6" id="mainEmployeeField">
                             <label class="form-label"><i class="fas fa-user"></i> الموظف الرئيسي <span class="required">*</span></label>
-                            <select name="employee_id" id="employee_id" class="form-select" required>
+                            <select name="employee_id" id="employee_id" class="form-select no-select2" data-no-select2 required>
                                 <option value="">-- اختر الموظف --</option>
                                 @foreach($employees as $emp)
                                     <option value="{{ $emp->id }}" data-name="{{ $emp->name }}" data-job="{{ $emp->job_title }}" data-department="{{ $emp->department->name ?? '' }}" data-salary="{{ $emp->base_salary }}" data-currency="{{ $emp->currency ?? 'LYD' }}" data-hire="{{ $emp->hire_date ? \Carbon\Carbon::parse($emp->hire_date)->format('d/m/Y') : '' }}" data-gender="{{ $emp->gender ?? 'male' }}" data-nationality="{{ $emp->nationality ?? '' }}" data-id-number="{{ $emp->id_number ?? '' }}" data-job-number="{{ $emp->job_number ?? 'EMP-' . str_pad($emp->id, 4, '0', STR_PAD_LEFT) }}" data-bank-name="{{ $emp->bank_name ?? '' }}" data-bank-account="{{ $emp->bank_account_number ?? '' }}">{{ $emp->name }} - {{ $emp->job_title }} (رقم وظيفي: {{ $emp->job_number ?? 'EMP-' . str_pad($emp->id, 4, '0', STR_PAD_LEFT) }})</option>
@@ -117,7 +117,7 @@
                                     <div class="lt-title">نص مخصص</div>
                                     <button type="button" class="lt-item" data-value="free_letter">إفادة حرة</button>
                                 </div>
-                                <select name="letter_type" id="letter_type" class="letter-type-native" required>
+                                <select name="letter_type" id="letter_type" class="letter-type-native no-select2" data-no-select2 required>
                                     <option value="" selected>اختر نوع الإفادة</option>
                                     <optgroup label="شهادات الموظف">
                                         <option value="work_certificate">إفادة عمل</option>

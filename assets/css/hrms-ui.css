@@ -393,6 +393,13 @@ select.select2-hidden-accessible {
     width: 100% !important;
     font-family: 'Cairo', sans-serif;
 }
+.letter-type-box .select2-container,
+select.letter-type-native + .select2-container,
+.ts-wrapper + .select2-container,
+select.tomselected + .select2-container,
+.tom-select + .select2-container {
+    display: none !important;
+}
 .select2-container .select2-selection--single {
     height: 42px !important;
     border: 1.5px solid #c9d6e6 !important;
