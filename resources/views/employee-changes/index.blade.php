@@ -648,6 +648,10 @@ $(document).ready(function() {
     let currentEmployeeData = null;
     let lastChangeDate = null; // متغير لتخزين آخر تاريخ تغيير للموظف
     let lastChangeType = null; // متغير لتخزين نوع آخر تغيير
+    const urlParams = new URLSearchParams(window.location.search);
+    let presetEmployeeId = urlParams.get('employee_id');
+    const presetProjectId = urlParams.get('project_id');
+    const presetTab = urlParams.get('tab');
     
     // الحصول على تاريخ اليوم بشكل صحيح
     const today = new Date();
@@ -757,6 +761,17 @@ $(document).ready(function() {
                     employeesData = response.employees;
                     renderEmployeesList(employeesData);
                     $('#employeesCount').text(response.total);
+                    if (presetEmployeeId) {
+                        const $card = $('.employee-card[data-employee-id="' + presetEmployeeId + '"]');
+                        if ($card.length) {
+                            $card.trigger('click');
+                            const el = $card.get(0);
+                            if (el && el.scrollIntoView) {
+                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        }
+                        presetEmployeeId = null;
+                    }
                 }
                 
                 $('#employeesSection').fadeIn(300);
@@ -1732,6 +1747,18 @@ ${employeeData.salary_hidden ? `
                 });
             }
         });
+    }
+
+    if (presetProjectId) {
+        $('#projectSelect').val(presetProjectId).trigger('change');
+        if (presetTab) {
+            setTimeout(function () {
+                const $tab = $('.change-tab[data-tab="' + presetTab + '"]');
+                if ($tab.length) {
+                    $tab.trigger('click');
+                }
+            }, 200);
+        }
     }
 });
 </script>

@@ -45,6 +45,18 @@
         else $contractState = 'ok';
     }
     $workEnd = $employee->work_end_date ? \Carbon\Carbon::parse($employee->work_end_date) : null;
+    $changeUrl = function (string $tab) use ($employee) {
+        return route('employee-changes.index', [
+            'project_id' => $employee->project_id,
+            'employee_id' => $employee->id,
+            'tab' => $tab,
+        ]);
+    };
+    $shiftChangeUrl = route('shift-management.index', array_filter([
+        'project_id' => $employee->project_id,
+        'department_id' => $employee->department_id,
+    ]));
+    $changesHistoryUrl = route('employee-changes.history', ['employee_id' => $employee->id]);
 @endphp
 
 <style>
@@ -168,6 +180,28 @@
     padding: 4px 6px 8px; color: #64748b; font-size: 12px; font-weight: 700;
 }
 .emp-empty { padding: 18px; color: #64748b; text-align: center; }
+.emp-actions-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 10px;
+    padding: 6px 18px 16px;
+}
+.emp-action {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 86px; padding: 12px 8px; border-radius: 16px; text-align: center;
+    background: #fff; border: 1px solid #e6edf5; color: #0b1c33;
+    font-weight: 800; font-size: 13px; text-decoration: none;
+    box-shadow: 0 8px 18px rgba(11, 28, 51, .05);
+}
+.emp-action i { color: #c9a24b; font-size: 1.2rem; }
+.emp-action:hover { border-color: #c9a24b; background: #fffbeb; color: #0b1c33; }
+.emp-change {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-inline-start: 8px; padding: 2px 10px; border-radius: 999px;
+    background: #0b1c33; color: #f5d78a; font-size: 11px; font-weight: 800;
+    text-decoration: none; white-space: nowrap;
+}
+.emp-change:hover { color: #fff; background: #163a6b; }
 @media (max-width: 991px) {
     .emp-hero-grid, .emp-kpis, .emp-grid { grid-template-columns: 1fr; }
     .emp-idbox, .emp-actions { width: 100%; }
@@ -261,6 +295,52 @@
             </div>
         </div>
 
+        @canany(['التغييرات الوظيفية', 'مدير الشؤون الادارية'])
+        <div class="emp-actions-bar">
+            @can('التغييرات الوظيفية')
+                @can('عرض المرتبات')
+                    <a class="emp-action" href="{{ $changeUrl('salary') }}">
+                        <i class="fas fa-money-bill-wave"></i>
+                        تغيير الراتب
+                    </a>
+                @endcan
+                <a class="emp-action" href="{{ $changeUrl('project') }}">
+                    <i class="fas fa-helmet-safety"></i>
+                    تغيير المشروع
+                </a>
+                <a class="emp-action" href="{{ $changeUrl('department') }}">
+                    <i class="fas fa-sitemap"></i>
+                    تغيير القسم
+                </a>
+                <a class="emp-action" href="{{ $changeUrl('jobtitle') }}">
+                    <i class="fas fa-id-card"></i>
+                    تغيير المسمى
+                </a>
+                @if($employee->is_active)
+                    <a class="emp-action" href="{{ $changeUrl('terminate') }}">
+                        <i class="fas fa-user-slash"></i>
+                        إنهاء الخدمة
+                    </a>
+                @else
+                    <a class="emp-action" href="{{ $changeUrl('return') }}">
+                        <i class="fas fa-user-check"></i>
+                        العودة للعمل
+                    </a>
+                @endif
+                <a class="emp-action" href="{{ $changesHistoryUrl }}">
+                    <i class="fas fa-clock-rotate-left"></i>
+                    سجل التغييرات
+                </a>
+            @endcan
+            @canany(['مدير الشؤون الادارية', 'التغييرات الوظيفية'])
+                <a class="emp-action" href="{{ $shiftChangeUrl }}">
+                    <i class="fas fa-business-time"></i>
+                    تغيير الشيفت
+                </a>
+            @endcanany
+        </div>
+        @endcanany
+
         <div class="emp-body">
             @if(!$employee->is_active)
                 <div class="emp-alert alert {{ $workEnd && $workEnd->isPast() ? 'alert-danger' : 'alert-warning' }} mb-3">
@@ -324,10 +404,42 @@
             <div class="emp-sec">
                 <h2><i class="fas fa-briefcase"></i> البيانات الوظيفية</h2>
                 <div class="emp-grid">
-                    <div class="emp-item"><small>القسم</small><b>{{ $employee->department->name ?? '—' }}</b></div>
-                    <div class="emp-item"><small>المشروع</small><b>{{ $employee->project->name ?? '—' }}</b></div>
-                    <div class="emp-item"><small>المسمى الوظيفي</small><b>{{ $employee->job_title ?: '—' }}</b></div>
-                    <div class="emp-item"><small>الوردية</small><b>{{ $employee->shift->name ?? '—' }}</b></div>
+                    <div class="emp-item">
+                        <small>القسم</small>
+                        <b>
+                            {{ $employee->department->name ?? '—' }}
+                            @can('التغييرات الوظيفية')
+                                <a class="emp-change" href="{{ $changeUrl('department') }}"><i class="fas fa-exchange-alt"></i> تغيير</a>
+                            @endcan
+                        </b>
+                    </div>
+                    <div class="emp-item">
+                        <small>المشروع</small>
+                        <b>
+                            {{ $employee->project->name ?? '—' }}
+                            @can('التغييرات الوظيفية')
+                                <a class="emp-change" href="{{ $changeUrl('project') }}"><i class="fas fa-exchange-alt"></i> تغيير</a>
+                            @endcan
+                        </b>
+                    </div>
+                    <div class="emp-item">
+                        <small>المسمى الوظيفي</small>
+                        <b>
+                            {{ $employee->job_title ?: '—' }}
+                            @can('التغييرات الوظيفية')
+                                <a class="emp-change" href="{{ $changeUrl('jobtitle') }}"><i class="fas fa-exchange-alt"></i> تغيير</a>
+                            @endcan
+                        </b>
+                    </div>
+                    <div class="emp-item">
+                        <small>الوردية</small>
+                        <b>
+                            {{ $employee->shift->name ?? '—' }}
+                            @canany(['مدير الشؤون الادارية', 'التغييرات الوظيفية'])
+                                <a class="emp-change" href="{{ $shiftChangeUrl }}"><i class="fas fa-exchange-alt"></i> تغيير</a>
+                            @endcanany
+                        </b>
+                    </div>
                     <div class="emp-item"><small>تاريخ التعيين</small><b>{{ $hireDate ? $hireDate->format('d/m/Y') : '—' }}</b></div>
                     <div class="emp-item"><small>عمالة منتظمة</small><b>{{ $employee->work_status == 'regular' ? 'نعم' : 'لا' }}</b></div>
                     @can('عرض المرتبات')
@@ -339,6 +451,9 @@
                             @else
                                 {{ $employee->base_salary !== null ? number_format($employee->base_salary, 2).' '.($employee->currency ?: '') : '—' }}
                             @endif
+                            @can('التغييرات الوظيفية')
+                                <a class="emp-change" href="{{ $changeUrl('salary') }}"><i class="fas fa-exchange-alt"></i> تغيير</a>
+                            @endcan
                         </b>
                     </div>
                     @endcan
