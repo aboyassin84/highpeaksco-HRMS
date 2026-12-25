@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Services\ApprovalLockService;
+use App\Support\HrmsPermission;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,8 @@ class AttendanceCalendarController extends Controller
 
     public function index()
     {
+        HrmsPermission::ensureActionPermissions();
+        HrmsPermission::grantCatalogToAdmins();
         $this->authorizeView();
 
         $user = Auth::user();
@@ -289,7 +292,7 @@ class AttendanceCalendarController extends Controller
 
     private function authorizeView(): void
     {
-        abort_unless(Auth::user() && Auth::user()->can('الحضور و الانصراف'), 403);
+        abort_unless(Auth::user() && Auth::user()->can('تقويم استكمال الحضور'), 403);
     }
 
     private function canCreate(): bool
@@ -298,7 +301,7 @@ class AttendanceCalendarController extends Controller
 
         return (bool) ($user && (
             $user->role === 'admin'
-            || $user->can('الحضور و الانصراف|إضافة')
+            || $user->can('تقويم استكمال الحضور|إضافة')
             || $user->can('إضافة')
         ));
     }
