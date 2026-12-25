@@ -13,7 +13,7 @@
     <title>تقرير التزام الموظف — {{ $emp->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/hrms-print.css') }}?v=20261225t">
+    <link rel="stylesheet" href="{{ asset('assets/css/hrms-print.css') }}?v=20261225w">
 </head>
 <body class="hp-print">
     <div class="hp-toolbar no-print">
@@ -71,12 +71,12 @@
         @endif
 
         <div class="hp-kpis is-6">
-            <div class="hp-kpi"><span>أيام الحضور</span><b>{{ $r['workDays'] }}</b></div>
-            <div class="hp-kpi"><span>تأخير</span><b>{{ $r['statusCounts']['late'] }}</b></div>
-            <div class="hp-kpi"><span>غياب</span><b>{{ $r['statusCounts']['absent'] }}</b></div>
-            <div class="hp-kpi"><span>إجازات</span><b>{{ $r['leaveDaysInRange'] }}</b></div>
-            <div class="hp-kpi"><span>إضافي (ساعة)</span><b>{{ round($r['overtimeMinutes']/60, 1) }}</b></div>
-            <div class="hp-kpi"><span>نسبة الالتزام</span><b>{{ $r['score'] !== null ? $r['score'].'%' : '—' }}</b></div>
+            <div class="hp-kpi is-teal"><span>أيام الحضور</span><b>{{ $r['workDays'] }}</b></div>
+            <div class="hp-kpi is-gold"><span>تأخير</span><b>{{ $r['statusCounts']['late'] }}</b></div>
+            <div class="hp-kpi is-red"><span>غياب</span><b>{{ $r['statusCounts']['absent'] }}</b></div>
+            <div class="hp-kpi is-cyan"><span>إجازات</span><b>{{ $r['leaveDaysInRange'] }}</b></div>
+            <div class="hp-kpi is-navy"><span>إضافي (ساعة)</span><b>{{ round($r['overtimeMinutes']/60, 1) }}</b></div>
+            <div class="hp-kpi is-slate"><span>نسبة الالتزام</span><b>{{ $r['score'] !== null ? $r['score'].'%' : '—' }}</b></div>
         </div>
 
         <section class="hp-sec">

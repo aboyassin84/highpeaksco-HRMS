@@ -351,6 +351,12 @@ html, body.hp-print {
     text-align: center;
     background: #f7fafc;
 }
+.hp-kpi.is-teal { background: #e7f6f3; border-color: #b7ddd6; }
+.hp-kpi.is-gold { background: #fbf4e4; border-color: #ead9a8; }
+.hp-kpi.is-red { background: #fdeeee; border-color: #f0c4c0; }
+.hp-kpi.is-cyan { background: #e8f6fa; border-color: #b7dce3; }
+.hp-kpi.is-navy { background: #eaf1f8; border-color: #c9d7e8; }
+.hp-kpi.is-slate { background: #eef1f5; border-color: #d0d7e0; }
 
 .hp-kpi span {
     display: block;
