@@ -51,15 +51,7 @@ class AuthServiceProvider extends ServiceProvider
                 }
 
                 Gate::define('عرض المرتبات', function (User $user) {
-                    if ($user->role === 'admin' || $user->hasPermission('عرض المرتبات')) {
-                        return true;
-                    }
-                    foreach (['طباعة المرتبات', 'كشف حساب موظف', 'سجل صرف المرتبات', 'إجمالى المرتبات المعتمدة', 'show_hidden_salary'] as $name) {
-                        if ($user->hasPermission($name)) {
-                            return true;
-                        }
-                    }
-                    return false;
+                    return $user->role === 'admin' || $user->hasPermission('عرض المرتبات');
                 });
             }
         } catch (\Throwable $e) {

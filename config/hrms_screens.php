@@ -58,6 +58,7 @@ return [
             'icon' => 'fa-sack-dollar',
             'module' => 'الحسابات والمرتبات',
             'pages' => [
+                ['name' => 'عرض المرتبات', 'icon' => 'fa-money-bill-wave', 'actions' => ['view'], 'routes' => []],
                 ['name' => 'طباعة المرتبات', 'icon' => 'fa-print', 'actions' => ['view', 'print', 'export'], 'routes' => ['payroll.select-projects', 'payroll-print.*']],
                 ['name' => 'اعتماد دفعة', 'icon' => 'fa-user-check', 'actions' => ['view', 'approve'], 'routes' => ['payroll.batch-approval', 'payroll.batch-approval.*']],
                 ['name' => 'اعتمادات الدفعات', 'icon' => 'fa-layer-group', 'actions' => ['view', 'approve', 'print'], 'routes' => ['payroll.batch-approvals', 'payroll.batch-approvals.*']],
