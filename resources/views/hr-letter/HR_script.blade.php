@@ -2828,11 +2828,40 @@ emdad: 'شركة إمداد',
     }
     window.syncLetterTypeLabel = syncLetterTypeLabel;
 
+    const letterTypeSearch = document.getElementById('letterTypeSearch');
+    function filterLetterTypes(query){
+        const q = (query || '').trim().toLowerCase();
+        letterTypeMenu.querySelectorAll('.lt-item').forEach(function(item){
+            const text = (item.textContent || '').toLowerCase();
+            const match = q === '' || text.indexOf(q) !== -1;
+            item.classList.toggle('is-hidden', !match);
+        });
+        letterTypeMenu.querySelectorAll('.lt-title').forEach(function(title){
+            let next = title.nextElementSibling;
+            let visible = false;
+            while(next && !next.classList.contains('lt-title')){
+                if(next.classList.contains('lt-item') && !next.classList.contains('is-hidden')) visible = true;
+                next = next.nextElementSibling;
+            }
+            title.classList.toggle('is-hidden', q !== '' && !visible);
+        });
+    }
+    if(letterTypeSearch){
+        letterTypeSearch.addEventListener('input', function(){
+            filterLetterTypes(this.value);
+        });
+        letterTypeSearch.addEventListener('click', function(e){ e.stopPropagation(); });
+    }
     letterTypeTrigger.addEventListener('click', function(e){
         e.stopPropagation();
         const open = letterTypeMenu.classList.toggle('open');
         this.setAttribute('aria-expanded', open ? 'true' : 'false');
         this.classList.toggle('open', open);
+        if(open && letterTypeSearch){
+            letterTypeSearch.value = '';
+            filterLetterTypes('');
+            setTimeout(function(){ letterTypeSearch.focus(); }, 30);
+        }
     });
     document.querySelectorAll('.lt-item').forEach(function(item){
         item.addEventListener('click', function(){

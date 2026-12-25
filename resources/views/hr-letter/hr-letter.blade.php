@@ -97,6 +97,7 @@
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="letter-type-menu" id="letterTypeMenu">
+                                    <input type="search" id="letterTypeSearch" class="letter-type-search" placeholder="ابحث عن نوع الإفادة..." autocomplete="off">
                                     <button type="button" class="lt-item lt-item-placeholder" data-value="">اختر نوع الإفادة</button>
                                     <div class="lt-title">شهادات الموظف</div>
                                     <button type="button" class="lt-item" data-value="work_certificate">إفادة عمل</button>

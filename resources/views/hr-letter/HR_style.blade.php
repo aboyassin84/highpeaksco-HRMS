@@ -535,12 +535,16 @@ body{font-family:'Cairo',sans-serif;background:#eef1f5;direction:rtl}
 .letter-type-trigger:hover,.letter-type-trigger.open{border-color:#0A1628}
 .letter-type-trigger .placeholder{color:#8a8376;font-weight:600}
 .letter-type-menu{display:none;position:absolute;z-index:30;top:calc(100% + 6px);right:0;left:0;background:#fff;border:1px solid #e6e0d4;border-radius:14px;box-shadow:0 16px 40px rgba(10,22,40,.12);padding:8px;max-height:320px;overflow:auto}
+.letter-type-search{display:block;width:100%;height:40px;margin:0 0 8px;padding:8px 14px;border:2px solid #c9a24b;border-radius:999px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;color:#0a2f52;text-align:center;background:#fff}
+.letter-type-search:focus{outline:none;border-color:#0A1628;box-shadow:0 0 0 4px rgba(10,47,82,.12)}
+.lt-item.is-hidden,.lt-title.is-hidden{display:none!important}
 .letter-type-menu.open{display:block}
 .lt-title{font-size:11px;font-weight:800;color:#C9A84C;padding:8px 10px 4px}
 .lt-item{width:100%;text-align:right;border:0;background:transparent;border-radius:8px;padding:8px 10px;font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;color:#0A1628;cursor:pointer}
 .lt-item:hover{background:#faf6ea}
 .lt-item.active{background:#0A1628;color:#C9A84C}
-.letter-type-native{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;border:0!important}
+.letter-type-native{display:none!important;position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;border:0!important}
+.letter-type-trigger span{flex:1;text-align:right}
 
 .design-picker{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .design-option{position:relative;width:100%;display:flex;align-items:center;gap:10px;border:1px solid #e6e0d4;background:#fff;border-radius:12px;padding:8px;cursor:pointer;text-align:right;color:#0A1628;transition:border-color .2s ease,background .2s ease;font-family:'Cairo',sans-serif}
