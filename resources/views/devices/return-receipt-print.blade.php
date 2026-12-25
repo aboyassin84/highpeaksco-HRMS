@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إقرار تسليم جهاز - {{ $device->name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
     <style>
         /* ===== إعدادات الصفحة ===== */
         @page {
@@ -18,7 +19,7 @@
         }
         
         body {
-            font-family: 'Arial', 'Tahoma', 'Simplified Arabic', sans-serif;
+            font-family: Cairo, Tahoma, Arial, sans-serif;
             background: white;
             padding: 0;
             margin: 0;

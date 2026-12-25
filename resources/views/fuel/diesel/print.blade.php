@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <title>طلب صرف ديزل - {{ $fuelRequest->request_number }}</title>
-
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: 'Tahoma', sans-serif;
+            font-family: Cairo, Tahoma, sans-serif;
             background: #f5f5f5;
             padding: 20px;
         }

@@ -629,6 +629,46 @@ if ($request->hasFile('documents')) {
     return view('employees.show', compact('employee', 'shiftHistories', 'allContracts'));
 }
 
+    public function printFile(Employee $employee)
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = is_array($projectIds) ? $projectIds : [];
+
+        if (empty($projectIds) || !in_array($employee->project_id, $projectIds)) {
+            return redirect()->route('employees.index')->with('error', 'غير مصرح لك بعرض هذا الموظف');
+        }
+
+        $employee->load(['department', 'shift', 'project', 'documents', 'createdBy', 'updatedBy']);
+        $employee->last_attendance_date = $employee->attendances()->max('date');
+
+        $shiftHistories = ShiftHistory::where('employee_id', $employee->id)
+            ->orderByDesc('change_date')
+            ->get();
+        $allContracts = EmployeeContract::where('employee_id', $employee->id)
+            ->orderByDesc('start_date')
+            ->get();
+
+        $shiftIds = $shiftHistories->pluck('from_shift_id')
+            ->merge($shiftHistories->pluck('to_shift_id'))
+            ->filter()
+            ->unique();
+        $shiftsById = Shift::whereIn('id', $shiftIds)->get()->keyBy('id');
+
+        if ($employee->hide_salary == 1 && !$user->can('show_hidden_salary')) {
+            $employee->base_salary = null;
+            $employee->currency = null;
+            $employee->salary_hidden = true;
+            $employee->hidden_dots = '••••••••';
+        } else {
+            $employee->salary_hidden = false;
+            $employee->hidden_dots = '';
+        }
+
+        return view('employees.print', compact('employee', 'shiftHistories', 'allContracts', 'shiftsById'));
+    }
+
    public function edit(Employee $employee)
 {
     /** @var User $user */

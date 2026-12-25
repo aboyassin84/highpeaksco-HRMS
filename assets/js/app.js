@@ -316,8 +316,9 @@ $(document).ready(function () {
         const pageOrientation = columnCount > 6 ? 'landscape' : 'portrait';
 
         const now = new Date();
-        const formattedDate = now.toLocaleDateString('en-US') + ' - ' +
-            now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        const formattedDate = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear()
+            + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
         const userName = typeof currentUserName !== 'undefined' ? currentUserName : 'مستخدم غير معروف';
         const company = typeof companyName !== 'undefined' ? companyName : 'اسم الشركة';
         const logo = typeof logoUrl !== 'undefined' ? logoUrl : '';
@@ -326,172 +327,130 @@ $(document).ready(function () {
 
         $body.find('.print-header, .print-page-title, .print-footer, .dt-print-title, h1').remove();
 
+        const printCss = `
+            @page { size: ${pageOrientation}; margin: 10mm 8mm; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
+            body {
+                font-family: Cairo, Tahoma, Arial, sans-serif;
+                direction: rtl;
+                color: #122033;
+                line-height: 1.5;
+                margin: 0;
+                padding: 8px 4px 0;
+                background: #fff;
+            }
+            .print-header {
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                align-items: center;
+                gap: 10px;
+                margin-bottom: 12px;
+                padding-bottom: 10px;
+                border-bottom: 3px solid #0a2f52;
+                position: relative;
+            }
+            .print-header::after {
+                content: "";
+                position: absolute;
+                right: 0; left: 0; bottom: -6px;
+                height: 3px;
+                background: #c9a24b;
+            }
+            .print-header img {
+                max-height: 52px;
+                background: #fff;
+                border: 2px solid #c9a24b;
+                border-radius: 50%;
+                padding: 4px;
+            }
+            .print-header h2 {
+                margin: 4px 0 0;
+                font-size: 18px;
+                color: #0b1c33;
+                font-weight: 900;
+            }
+            .print-brand { text-align: center; }
+            .print-info {
+                font-size: 11px;
+                color: #5b6b7c;
+                font-weight: 700;
+                line-height: 1.7;
+            }
+            .print-info.is-left { text-align: left; }
+            .print-page-title {
+                text-align: center;
+                background: #0a2f52;
+                color: #f5d78a;
+                font-size: 15px;
+                font-weight: 900;
+                padding: 6px 24px;
+                margin: 14px auto 16px;
+                display: inline-block;
+                border-radius: 999px;
+                border-bottom: 3px solid #c9a24b;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                background: white;
+            }
+            thead tr { background: #0a2f52; color: #f5d78a; }
+            thead th {
+                text-align: center !important;
+                padding: 8px 6px !important;
+                border: 1px solid #0a2f52 !important;
+                border-bottom: 3px solid #c9a24b !important;
+                font-size: 12px !important;
+                font-weight: 800;
+                color: #f5d78a !important;
+            }
+            tbody td {
+                text-align: center !important;
+                padding: 6px !important;
+                border: 1px solid #d9e3ee !important;
+                font-size: 11px !important;
+                font-weight: 700;
+            }
+            tbody tr:nth-child(even) { background-color: #f6f9fc; }
+            .print-footer {
+                margin-top: 16px;
+                text-align: center;
+                font-size: 11px;
+                color: #5b6b7c;
+                border-top: 2px solid #0a2f52;
+                padding-top: 8px;
+                font-weight: 700;
+            }
+            .print-footer p { margin: 4px 0; }
+            .print-footer strong { color: #0b1c33; }
+            .badge-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+            .badge-success { background: #166534; color: white; }
+            .badge-danger { background: #b42318; color: white; }
+            .badge-warning { background: #c9a24b; color: #0b1c33; }
+            .badge-info { background: #0e7490; color: white; }
+            .no-print, caption, .dt-print-title, body > h1:first-of-type { display: none !important; }
+        `;
+
         const styles = `
+            <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
             <style>
-                @media print {
-                    @page { 
-                        size: ${pageOrientation}; 
-                        margin: 10mm 6mm;
-                        @top-center {
-                            content: "صفحة " counter(page) " من " counter(pages);
-                            font-size: 10px;
-                            color: #666;
-                        }
-                    }
-                    
-                    * { 
-                        -webkit-print-color-adjust: exact !important; 
-                        print-color-adjust: exact !important; 
-                    }
-                    
-                    body { 
-                        font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif; 
-                        direction: rtl; 
-                        color: #2c3e50; 
-                        line-height: 1.5;
-                        margin: 0;
-                        padding: 0;
-                    }
-                    
-                    .print-header { 
-                        text-align: center; 
-                        margin-bottom: 14px;
-                        background: linear-gradient(180deg, #0a2f52 0%, #163a6b 100%);
-                        border-bottom: 4px solid #c9a24b; 
-                        border-radius: 12px;
-                        padding: 18px 20px 14px;
-                        color: #fff;
-                    }
-                    
-                    .print-header img { 
-                        max-height: 70px; 
-                        margin-bottom: 10px;
-                        background: #fff;
-                        border-radius: 10px;
-                        padding: 6px;
-                    }
-                    
-                    .print-header h2 { 
-                        margin: 6px 0 10px 0;
-                        font-size: 22px;
-                        color: #f5d78a;
-                        font-weight: 800;
-                    }
-                    
-                    .print-info { 
-                        display: flex; 
-                        justify-content: space-between; 
-                        font-size: 12px; 
-                        color: #e2e8f0; 
-                        border-top: 1px solid rgba(245, 215, 138, 0.35); 
-                        padding-top: 10px;
-                        margin-top: 10px;
-                    }
-                    
-                    .print-page-title { 
-                        text-align: center; 
-                        background: linear-gradient(180deg, #c9a24b 0%, #a9842f 100%);
-                        color: #0a2f52; 
-                        font-size: 18px; 
-                        font-weight: 800; 
-                        padding: 10px 30px; 
-                        margin: 12px auto 18px auto; 
-                        display: inline-block; 
-                        border-radius: 999px; 
-                        letter-spacing: 0.4px;
-                    }
-                    
-                    table { 
-                        width: 100% !important; 
-                        border-collapse: collapse !important; 
-                        background: white; 
-                        border-radius: 8px; 
-                        overflow: hidden;
-                        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-                    }
-                    
-                    thead tr { 
-                        background: linear-gradient(180deg, #0a2f52 0%, #163a6b 100%); 
-                        color: #f5d78a; 
-                    }
-                    
-                    thead th { 
-                        text-align: center !important; 
-                        padding: 10px 8px !important; 
-                        border: 1px solid #0a2f52 !important; 
-                        border-bottom: 3px solid #c9a24b !important;
-                        font-size: 13px !important;
-                        font-weight: 800;
-                        letter-spacing: 0.3px;
-                        color: #f5d78a !important;
-                    }
-                    
-                    tbody td { 
-                        text-align: center !important; 
-                        padding: 8px 6px !important; 
-                        border: 1px solid #dee2e6 !important; 
-                        font-size: 12px !important;
-                    }
-                    
-                    tbody tr:nth-child(even) { 
-                        background-color: #f8f9fa; 
-                    }
-                    
-                    tbody tr:hover { 
-                        background-color: #e9ecef; 
-                    }
-                    
-                    .print-footer { 
-                        margin-top: 25px; 
-                        text-align: center; 
-                        font-size: 11px; 
-                        color: #6c757d; 
-                        border-top: 2px solid #dee2e6; 
-                        padding-top: 15px;
-                        background: #f8f9fa;
-                        border-radius: 8px;
-                        padding: 15px 20px;
-                    }
-                    
-                    .print-footer p { 
-                        margin: 5px 0; 
-                    }
-                    
-                    .print-footer strong { 
-                        color: #2c3e50; 
-                    }
-                    
-                    .badge-status {
-                        display: inline-block;
-                        padding: 3px 10px;
-                        border-radius: 20px;
-                        font-size: 11px;
-                        font-weight: 600;
-                    }
-                    
-                    .badge-success { background: #28a745; color: white; }
-                    .badge-danger { background: #dc3545; color: white; }
-                    .badge-warning { background: #ffc107; color: #212529; }
-                    .badge-info { background: #17a2b8; color: white; }
-                    
-                    .no-print {
-                        display: none !important;
-                    }
-                    
-                    caption, title, .dt-print-title, body > h1:first-of-type { 
-                        display: none !important; 
-                    }
-                }
+                ${printCss}
+                @media print { ${printCss} }
             </style>
         `;
 
         const header = `
             <div class="print-header">
-                ${logo ? `<img src="${logo}" alt="الشعار">` : ''}
-                <h2>${company}</h2>
                 <div class="print-info">
-                    <div><strong>📅 التاريخ:</strong> ${formattedDate}</div>
-                    <div><strong>👤 الطباعة بواسطة:</strong> ${userName}</div>
+                    <div>التاريخ: ${formattedDate}</div>
+                    <div>بواسطة: ${userName}</div>
+                </div>
+                <div class="print-brand">
+                    ${logo ? `<img src="${logo}" alt="الشعار">` : ''}
+                    <h2>${company}</h2>
+                </div>
+                <div class="print-info is-left">
+                    <div>منظومة الموارد البشرية</div>
                 </div>
             </div>
             <div style="text-align: center;">
@@ -501,10 +460,8 @@ $(document).ready(function () {
 
         const footer = `
             <div class="print-footer">
-                <p><strong>${company}</strong> - تم إنشاء هذا التقرير بواسطة منظومة الشؤون الإدارية</p>
-                <p style="font-size: 10px; color: #999; margin-top: 5px;">
-                    تم الطباعة في ${formattedDate} | الصفحة <span class="page-number"></span>
-                </p>
+                <p><strong>${company}</strong> — تم إنشاء هذا التقرير بواسطة منظومة الشؤون الإدارية</p>
+                <p>تاريخ الطباعة ${formattedDate}</p>
             </div>
         `;
 

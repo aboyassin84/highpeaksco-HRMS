@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>طلب توظيف - {{ $jobApplication->full_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
     <style>
         @page {
             margin: 0.8cm 1.2cm;
@@ -15,10 +16,12 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
         
         body {
-            font-family: 'Traditional Arabic', 'Tahoma', Arial, sans-serif;
+            font-family: Cairo, Tahoma, Arial, sans-serif;
             font-size: 15px;
             line-height: 1.8;
             color: #1a1a1a;

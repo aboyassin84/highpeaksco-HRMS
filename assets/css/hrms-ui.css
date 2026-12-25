@@ -379,6 +379,73 @@ table.dataTable tbody tr:hover,
     .has-hrms-topbar { padding-top: 0 !important; }
 }
 
+@media print {
+    @page { size: A4; margin: 10mm; }
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    html, body {
+        background: #fff !important;
+        color: #122033 !important;
+        font-family: Cairo, Tahoma, sans-serif !important;
+    }
+    nav.sidebar,
+    #sidebar,
+    .hrms-topbar,
+    #hrmsTopbar,
+    footer,
+    .no-print,
+    .emp-toolbar,
+    .emp-actions-bar,
+    .emp-copy,
+    .emp-change,
+    .hrms-dt-toolbar,
+    .dt-buttons,
+    .dataTables_filter,
+    .dataTables_length,
+    .dataTables_paginate,
+    .dataTables_info,
+    .dataTables_wrapper .top-bar,
+    .dataTables_wrapper .bottom-bar,
+    .modal,
+    .modal-backdrop,
+    .swal2-container,
+    .toast,
+    #toast-container,
+    .impersonation-banner,
+    .view-only-banner,
+    .hrms-filterbar,
+    .hrms-filter-panel,
+    .hrms-page-head-actions,
+    .pending-hires-fab {
+        display: none !important;
+    }
+    main, main.py-5, .container, .container.mt-4,
+    .card, .card.shadow-sm, .card-body {
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    a[href]:after { content: none !important; }
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+    thead th {
+        background: #0a2f52 !important;
+        color: #f5d78a !important;
+        border: 1px solid #0a2f52 !important;
+    }
+    tbody td {
+        border: 1px solid #d9e3ee !important;
+    }
+}
+
 /* ===== Selects / Select2 ===== */
 select.form-select:not(.select2-hidden-accessible),
 select.form-control:not(.select2-hidden-accessible) {
@@ -923,6 +990,7 @@ main .card > .card-header > h5 {
 @media print {
     .hrms-filterbar,
     .hrms-filter-panel {
+        display: none !important;
         box-shadow: none !important;
     }
 }

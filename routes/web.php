@@ -242,6 +242,7 @@ Route::get('/employees/missing-data-report', [EmployeeController::class, 'missin
     Route::get('/employee-dossier/search-employees', [EmployeeDossierController::class, 'searchEmployees'])->name('employee-dossier.search-employees');
     Route::get('/employee-dossier/{employee}', [EmployeeDossierController::class, 'show'])->name('employee-dossier.show');
 
+    Route::get('employees/{employee}/print-file', [EmployeeController::class, 'printFile'])->name('employees.print-file');
     Route::resource('employees', EmployeeController::class);
     Route::get('/employee-directives/project-employees', [EmployeeDirectiveController::class, 'employees'])->name('employee-directives.project-employees');
     Route::delete('/employee-directives/files/{file}', [EmployeeDirectiveController::class, 'destroyFile'])->name('employee-directives.files.destroy');

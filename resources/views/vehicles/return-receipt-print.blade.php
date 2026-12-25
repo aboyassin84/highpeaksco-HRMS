@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إقرار تسليم سيارة - {{ $vehicle->name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
     <style>
         @page {
             size: A4;
@@ -17,7 +18,7 @@
         }
         
         body {
-            font-family: 'Arial', 'Tahoma', 'Simplified Arabic', sans-serif;
+            font-family: Cairo, Tahoma, Arial, sans-serif;
             background: white;
             padding: 0;
             direction: rtl;

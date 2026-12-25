@@ -74,6 +74,15 @@
 .emp-toolbar .btn {
     border-radius: 999px !important; font-weight: 800; padding: 8px 16px !important;
 }
+@media print {
+    .emp-toolbar,
+    .emp-actions-bar,
+    .emp-copy,
+    .emp-change,
+    .emp-docs,
+    .emp-doc-foot { display: none !important; }
+    .emp-sheet { box-shadow: none !important; border-radius: 0 !important; }
+}
 .emp-sheet {
     background: #fff;
     border-radius: 28px;
@@ -209,7 +218,7 @@
 }
 </style>
 
-<div class="emp-file no-print">
+<div class="emp-file">
     <div class="emp-toolbar">
         <a href="{{ route('employees.index') }}" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-right me-1"></i> رجوع للموظفين
@@ -220,9 +229,9 @@
                     <i class="fas fa-pen me-1"></i> تعديل
                 </a>
             @endcanany
-            <button type="button" class="btn btn-dark print-btn" onclick="printEmployeePopup()">
+            <a href="{{ route('employees.print-file', $employee) }}" target="_blank" class="btn btn-dark print-btn">
                 <i class="fas fa-print me-1"></i> طباعة البيانات
-            </button>
+            </a>
             <button type="button" class="btn print-btn print-btn-acknowledgment" onclick="printAcknowledgment()" style="background:#c9a24b;color:#0b1c33;">
                 <i class="fas fa-file-signature me-1"></i> طباعة إقرار
             </button>

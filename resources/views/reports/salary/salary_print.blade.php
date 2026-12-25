@@ -3,32 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <title>تقرير مرتب الموظف - {{ $employee->name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
         body {
-            font-family: 'Verdana', 'Tajawal', sans-serif;
-            padding: 20mm;
+            font-family: Cairo, Tahoma, sans-serif;
+            padding: 12mm;
             max-width: 210mm;
             margin: 0 auto;
             background: white;
+            color: #122033;
+            direction: rtl;
         }
         .company-header {
             text-align: center;
-            margin-bottom: 25px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #000;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #0a2f52;
+            position: relative;
+        }
+        .company-header::after {
+            content: "";
+            display: block;
+            height: 3px;
+            background: #c9a24b;
+            margin-top: 3px;
         }
         .company-header h1 {
-            font-size: 24px;
-            margin-bottom: 5px;
+            font-size: 22px;
+            margin-bottom: 4px;
+            color: #0b1c33;
+            font-weight: 900;
         }
         .company-header p {
-            font-size: 14px;
-            color: #666;
+            font-size: 13px;
+            color: #5b6b7c;
+            font-weight: 700;
         }
         .report-title {
             text-align: center;
@@ -78,8 +94,9 @@
             text-align: right;
         }
         .salary-table th {
-            background: #f0f0f0;
-            font-weight: bold;
+            background: #0a2f52;
+            color: #f5d78a;
+            font-weight: 800;
         }
         .salary-table .amount {
             text-align: left;

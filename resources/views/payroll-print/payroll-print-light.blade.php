@@ -158,13 +158,20 @@
         .no-print { display: none !important; }
         .print-section { display: block !important; }
         .company-logo { max-height: 60px; margin-bottom: 8px; }
-        .report-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 15px; }
+        .report-header { text-align: center; margin-bottom: 20px; border-bottom: 3px solid #0a2f52; padding-bottom: 15px; }
         .totals-table, .payroll-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 10pt; }
-        .totals-table th, .totals-table td, 
-        .payroll-table th, .payroll-table td { border: 1px solid #000; padding: 6px; text-align: center; }
-        .total-row { font-weight: bold; background-color: #f5f5f5; }
-        body { font-size: 11pt; margin: 10mm; padding: 0; background: white; line-height: 1.4; }
+        .totals-table th, .payroll-table th {
+            background: #0a2f52 !important;
+            color: #f5d78a !important;
+            border: 1px solid #0a2f52 !important;
+            padding: 6px;
+            text-align: center;
+        }
+        .totals-table td, .payroll-table td { border: 1px solid #d9e3ee; padding: 6px; text-align: center; }
+        .total-row { font-weight: bold; background-color: #f6f9fc; }
+        body { font-family: Cairo, Tahoma, sans-serif; font-size: 11pt; margin: 10mm; padding: 0; background: white; line-height: 1.4; }
         .page-break { page-break-after: always; }
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
     
     .filter-card {

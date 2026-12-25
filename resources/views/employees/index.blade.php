@@ -424,47 +424,51 @@
         });
         printTable.appendChild(tbody);
 
-        const printWindow = window.open('', '', 'width=800,height=600');
+        const printWindow = window.open('', '', 'width=900,height=700');
         printWindow.document.write(`
-            <html dir="rtl">
+            <html dir="rtl" lang="ar">
                 <head>
+                    <meta charset="UTF-8">
                     <title>طباعة الموظفين</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
                     <style>
-                        body { font-family: Arial; font-size: 12px; padding: 10px; direction: rtl; }
-                        h2 { text-align: center; margin-bottom: 15px; }
-                        .logo { display: block; margin: 0 auto 15px; width: 100px; }
-                        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-                        th, td { border: 1px solid #ddd; padding: 4px; text-align: center; }
-                        th { background-color: #343a40; color: white; }
+                        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+                        @page { size: A4 landscape; margin: 10mm; }
+                        body { font-family: Cairo, Tahoma, sans-serif; font-size: 12px; padding: 8px; direction: rtl; color: #122033; }
                         .print-header {
-                            text-align: center;
-                            margin-bottom: 15px;
-                            padding-bottom: 10px;
-                            border-bottom: 1px solid #ddd;
+                            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+                            margin-bottom: 12px; padding-bottom: 10px; border-bottom: 3px solid #0a2f52; position: relative;
                         }
-                        .filter-info {
-                            background-color: #f8f9fa;
-                            padding: 8px;
-                            margin-bottom: 15px;
-                            border-radius: 5px;
-                            font-size: 11px;
+                        .print-header::after { content: ""; position: absolute; right: 0; left: 0; bottom: -6px; height: 3px; background: #c9a24b; }
+                        .print-header img { height: 52px; border: 2px solid #c9a24b; border-radius: 50%; padding: 3px; background: #fff; }
+                        .print-header h2 { margin: 4px 0 0; font-size: 18px; color: #0b1c33; }
+                        .print-brand { text-align: center; }
+                        .print-page-title {
+                            text-align: center; background: #0a2f52; color: #f5d78a; font-size: 15px; font-weight: 900;
+                            padding: 6px 24px; margin: 12px auto; display: inline-block; border-radius: 999px; border-bottom: 3px solid #c9a24b;
                         }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+                        th, td { border: 1px solid #d9e3ee; padding: 6px; text-align: center; font-weight: 700; }
+                        th { background-color: #0a2f52; color: #f5d78a; }
+                        tbody tr:nth-child(even) { background: #f6f9fc; }
+                        .filter-info { background: #f6f9fc; padding: 8px 12px; margin-bottom: 12px; border: 1px solid #d9e3ee; font-size: 11px; font-weight: 700; }
                     </style>
                 </head>
                 <body>
                     <div class="print-header">
-                        <img src="{{ asset('public/img/logoo.jpg') }}" class="logo" alt="الشعار">
-                        <h2>{{ config('app.company_name') }}</h2>
-                        <h3>قائمة الموظفين</h3>
+                        <div></div>
+                        <div class="print-brand">
+                            <img src="{{ asset('img/logoo.jpg') }}" alt="الشعار">
+                            <h2>{{ config('app.company_name') }}</h2>
+                        </div>
+                        <div></div>
                     </div>
-                    
+                    <div style="text-align:center"><div class="print-page-title">قائمة الموظفين</div></div>
                     <div class="filter-info">
-                        <strong>الفلاتر المطبقة:</strong>
-                        <div>المشروع: ${project === 'all' ? 'الكل' : project}</div>
-                        <div>الحالة: ${getStatusFilterText(status)}</div>
-                        <div>نوع القسم: ${getDepartmentFilterText(departmentFilter)}</div>
+                        المشروع: ${project === 'all' ? 'الكل' : project} —
+                        الحالة: ${getStatusFilterText(status)} —
+                        نوع القسم: ${getDepartmentFilterText(departmentFilter)}
                     </div>
-                    
                     <div id="printTable"></div>
                 </body>
             </html>
