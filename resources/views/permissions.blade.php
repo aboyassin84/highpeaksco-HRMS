@@ -129,11 +129,14 @@
                                 }
                                 if ($modulePerm) $groupTotal++;
                             @endphp
-                            <div class="perm-group mb-3" data-group="{{ $group['name'] }}">
+                            <div class="perm-group mb-3{{ !empty($group['admin_only']) ? ' perm-group-admin' : '' }}" data-group="{{ $group['name'] }}">
                                 <button type="button" class="perm-group-head">
                                     <span class="d-flex align-items-center gap-2">
                                         <i class="fas {{ $group['icon'] ?? 'fa-folder' }}"></i>
                                         <strong>{{ $group['name'] }}</strong>
+                                        @if(!empty($group['admin_only']))
+                                            <span class="perm-admin-badge">أدمن فقط</span>
+                                        @endif
                                         @if($modulePerm)
                                             <label class="perm-module-chip" onclick="event.stopPropagation()">
                                                 <input type="checkbox" class="perm-checkbox main-perm-checkbox" value="{{ $modulePerm->id }}">
@@ -228,6 +231,12 @@
     width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
     padding: 12px 16px; border: 0; color: #fff; font-family: Cairo, sans-serif;
     background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+.perm-group-admin { border-color: #c9a24b; }
+.perm-group-admin .perm-group-head { background: linear-gradient(135deg, #0b1c33, #8a6d2b); }
+.perm-admin-badge {
+    display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px;
+    background: #f5d78a; color: #0b1c33; font-size: 11px; font-weight: 800;
 }
 .perm-group-head .perm-caret { transition: transform .2s; }
 .perm-group.collapsed .perm-caret { transform: rotate(-90deg); }

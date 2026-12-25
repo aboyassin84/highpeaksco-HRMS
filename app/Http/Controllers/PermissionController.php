@@ -19,12 +19,29 @@ class PermissionController extends Controller
         }
 
         HrmsPermission::ensureActionPermissions();
+        if (auth()->user()->role === 'admin') {
+            HrmsPermission::grantCatalogToAdmins();
+        }
 
         $permissions = Permission::orderBy('group_name')->orderBy('name')->get();
         $users = User::where('status', 'active')->get();
         $screenGroups = HrmsPermission::catalog();
+        if (auth()->user()->role !== 'admin') {
+            $screenGroups = array_values(array_filter(
+                $screenGroups,
+                fn ($group) => empty($group['admin_only'])
+            ));
+        }
         $usedNames = HrmsPermission::usedNames();
         $extraPermissions = $permissions->reject(fn ($perm) => in_array($perm->name, $usedNames, true))->values();
+        if (auth()->user()->role !== 'admin') {
+            $adminOnlyNames = HrmsPermission::adminOnlyPermissionNames();
+            $extraPermissions = $extraPermissions->reject(function ($perm) use ($adminOnlyNames) {
+                return in_array($perm->name, $adminOnlyNames, true)
+                    || $perm->name === 'إضافة مستخدم'
+                    || str_starts_with($perm->name, 'إضافة مستخدم|');
+            })->values();
+        }
 
         return view('permissions', compact('permissions', 'users', 'screenGroups', 'extraPermissions'));
     }
@@ -110,6 +127,10 @@ class PermissionController extends Controller
         ]);
 
         $submittedPermissions = array_map('intval', array_unique($request->permissions ?? []));
+        $adminOnlyIds = Permission::whereIn('name', HrmsPermission::adminOnlyPermissionNames())
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
 
         // ========================================
         // الأدمن: تحكم كامل
@@ -118,7 +139,7 @@ class PermissionController extends Controller
             $user->permissions()->sync($submittedPermissions);
         
         // ========================================
-        // غير الأدمن: يتحكم في كل شيء ماعدا "عام"
+        // غير الأدمن: يتحكم في كل شيء ماعدا "عام" وصلاحيات الأدمن
         // ========================================
         } else {
             // 1. IDs صلاحيات "عام" كأرقام
@@ -127,21 +148,23 @@ class PermissionController extends Controller
                 ->map(fn($id) => (int) $id)
                 ->toArray();
 
-            // 2. صلاحيات "عام" الموجودة فعلاً عند الموظف (لا نلمسها)
-            $existingGeneral = $user->permissions()
-                ->whereIn('permissions.id', $generalIds)
+            $lockedIds = array_values(array_unique(array_merge($generalIds, $adminOnlyIds)));
+
+            // 2. صلاحيات مقفلة موجودة فعلاً عند الموظف (لا نلمسها)
+            $existingLocked = $user->permissions()
+                ->whereIn('permissions.id', $lockedIds)
                 ->pluck('permissions.id')
                 ->map(fn($id) => (int) $id)
                 ->toArray();
 
-            // 3. من المُرسلة: نأخذ فقط غير "عام" (احتياط)
-            $submittedNonGeneral = array_values(array_filter(
+            // 3. من المُرسلة: نأخذ فقط غير المقفلة
+            $submittedUnlocked = array_values(array_filter(
                 $submittedPermissions, 
-                fn($id) => !in_array($id, $generalIds)
+                fn($id) => !in_array($id, $lockedIds)
             ));
 
-            // 4. الدمج: الصلاحيات المحددة (غير عام) + صلاحيات عام القديمة (محفوظة)
-            $final = array_values(array_unique(array_merge($submittedNonGeneral, $existingGeneral)));
+            // 4. الدمج: الصلاحيات المحددة + المقفلة القديمة (محفوظة)
+            $final = array_values(array_unique(array_merge($submittedUnlocked, $existingLocked)));
 
             // 5. حفظ
             $user->permissions()->sync($final);

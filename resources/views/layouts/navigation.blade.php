@@ -893,11 +893,11 @@
                     </a></li>
                 @endcan
 
-                @can('إضافة مستخدم')
+                @if(\App\Support\HrmsPermission::canAddUser())
                     <li><a class="dropdown-item {{ Route::is('register') ? 'active' : '' }}" href="{{ route('register') }}">
                         <i class="fas fa-user-plus me-2" style="color:#4ade80;"></i> إضافة مستخدم
                     </a></li>
-                @endcan
+                @endif
 
                 <li><hr class="dropdown-divider"></li>
                 <li>

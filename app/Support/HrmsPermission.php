@@ -96,6 +96,48 @@ class HrmsPermission
         return array_values(array_unique($names));
     }
 
+    public static function adminOnlyPermissionNames(): array
+    {
+        $names = [];
+        foreach (self::catalog() as $group) {
+            if (empty($group['admin_only'])) {
+                continue;
+            }
+            if (!empty($group['module'])) {
+                $names[] = $group['module'];
+            }
+            foreach ($group['pages'] ?? [] as $page) {
+                foreach ($page['actions'] as $action) {
+                    $names[] = self::actionPermissionName($page['name'], $action);
+                }
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    public static function canAddUser(?\App\Models\User $user = null): bool
+    {
+        $user = $user ?: auth()->user();
+        if (!$user) {
+            return false;
+        }
+
+        return $user->can('إضافة مستخدم') || $user->can('إضافة مستخدم|إضافة');
+    }
+
+    public static function grantCatalogToAdmins(): void
+    {
+        $ids = Permission::whereIn('name', self::usedNames())->pluck('id')->all();
+        if (!$ids) {
+            return;
+        }
+
+        foreach (\App\Models\User::where('role', 'admin')->get() as $admin) {
+            $admin->permissions()->syncWithoutDetaching($ids);
+        }
+    }
+
     /**
      * Wipe legacy permissions and keep only the per-page matrix.
      * Admins get every new permission. Other users keep matching screen/module view names only.
@@ -115,6 +157,7 @@ class HrmsPermission
             'عقود العمل' => ['عقود العمل', 'إدارة تحت التدريب'],
             'المسميات الوظيفية' => ['المسميات الوظيفية', 'تقرير الوظائف'],
             'منظومة' => ['منظومة', 'إظهار المرتبات في البوابة', 'طلبات بوابة الموظفين', 'إشعارات البوابة', 'لائحة الشركة في البوابة'],
+            'إضافة مستخدم' => ['إضافة مستخدم|إضافة'],
         ];
 
         $keepIds = Permission::whereIn('name', $keepNames)->pluck('id');
