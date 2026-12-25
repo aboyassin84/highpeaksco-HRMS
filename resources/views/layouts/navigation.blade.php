@@ -8,120 +8,6 @@
         <span class="ms-2 fw-bold sidebar-text brand-name-animated">{{ config('app.company_name') }}</span>
     </a>
 
-    <button type="button" class="nav-finder" id="navFinderOpen" title="بحث">
-        <i class="fas fa-search"></i>
-        <span class="nav-finder-label">ابحث عن صفحة</span>
-    </button>
-<div class="sidebar-alerts">
-@can('التنبيهات')
-    <div class="notification-box">
-        <a href="{{ route('dashboard') }}" class="notification-bell" title="لوحة التنبيهات">
-            <i class="fas fa-bell"></i>
-            <span class="notification-dot"></span>
-        </a>
-    </div>
-@endcan
-@if(auth()->check() && (auth()->user()->can('إدارة السيارات') || auth()->user()->can('الأجهزة الإلكترونية')))
-    @php $custodyAlertCount = \App\Models\CustodyMaintenanceRequest::openCountFor(auth()->user()); @endphp
-    <div class="notification-box">
-        <a href="{{ route('custody-maintenance.index') }}" class="notification-bell {{ Route::is('custody-maintenance.*') ? 'is-current' : '' }}" title="طلبات صيانة العهدة">
-            <i class="fas fa-wrench"></i>
-            @if($custodyAlertCount > 0)
-                <span class="cm-nav-count">{{ $custodyAlertCount > 99 ? '99+' : $custodyAlertCount }}</span>
-            @endif
-        </a>
-    </div>
-@endif
-@can('تنبيه العقود و الاجازات')
-<li class="nav-item sidebar-alert-item">
-    <a href="{{ route('notifications.index') }}" class="nav-link sidebar-alert-link" title="تنبيهات العقود والإجازات">
-        <i class="fas fa-bell"></i>
-        <span class="sidebar-text">التنبيهات</span>
-        <span class="badge rounded-pill sidebar-alert-badge" id="notification-badge-sidebar">0</span>
-    </a>
-</li>
-@endcan
-
-    @php
-        use App\Models\LeavePass;
-        use Carbon\Carbon;
-        use Illuminate\Support\Facades\Auth;
-        
-        $now = Carbon::now();
-        $user = Auth::user();
-        
-        $overdueCount = 0;
-        
-        if ($user) {
-            if (in_array($user->role, ['purchase_manager', 'admin'])) {
-                $overdueCount = LeavePass::whereNull('actual_return_time')
-                    ->whereNull('is_committed')
-                    ->where(function($query) use ($now) {
-                        $query->whereDate('created_at', '<', $now->toDateString())
-                              ->orWhere(function($q) use ($now) {
-                                  $q->whereDate('created_at', $now->toDateString())
-                                    ->whereTime('end_time', '<', $now->format('H:i:s'));
-                              });
-                    })
-                    ->count();
-            }
-            else {
-                $overdueCount = LeavePass::whereNull('actual_return_time')
-                    ->whereNull('is_committed')
-                    ->where('created_by', $user->id)
-                    ->where(function($query) use ($now) {
-                        $query->whereDate('created_at', '<', $now->toDateString())
-                              ->orWhere(function($q) use ($now) {
-                                  $q->whereDate('created_at', $now->toDateString())
-                                    ->whereTime('end_time', '<', $now->format('H:i:s'));
-                              });
-                    })
-                    ->count();
-            }
-        }
-    @endphp
-
-    @if($overdueCount > 0)
-        <li class="nav-item sidebar-alert-item" id="overdue-alert">
-            <a href="{{ route('leave_passes.report_page') }}" class="nav-link sidebar-alert-link is-overdue" title="تجاوزات التصاريح">
-                <i class="fas fa-hourglass-end"></i>
-                <span class="sidebar-text">تجاوز</span>
-                <span class="badge rounded-pill sidebar-alert-badge is-danger pulse" id="alert-count">{{ $overdueCount }}</span>
-            </a>
-        </li>
-    @endif
-</div>
-
-    <style>
-        @keyframes ring {
-            0% { transform: rotate(0); }
-            10% { transform: rotate(15deg); }
-            20% { transform: rotate(-15deg); }
-            30% { transform: rotate(10deg); }
-            40% { transform: rotate(-10deg); }
-            50% { transform: rotate(5deg); }
-            60% { transform: rotate(-5deg); }
-            100% { transform: rotate(0); }
-        }
-        .pulse {
-            animation: pulse 1s infinite;
-        }
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.2); }
-            100% { transform: scale(1); }
-        }
-        @keyframes pulse-badge {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.12); }
-        }
-        .sidebar-alert-link.is-overdue i {
-            animation: ring 1s ease infinite;
-        }
-    </style>
-
-   
-
     <!-- القوائم -->
     <ul class="sidebar-nav">
         <!-- 🏠 الرئيسية -->
@@ -1022,6 +908,99 @@
     </ul>
 </nav>
 
+@php
+    use App\Models\LeavePass;
+    use Carbon\Carbon;
+
+    $now = Carbon::now();
+    $user = auth()->user();
+    $overdueCount = 0;
+    $custodyAlertCount = 0;
+
+    if ($user) {
+        if (in_array($user->role, ['purchase_manager', 'admin'])) {
+            $overdueCount = LeavePass::whereNull('actual_return_time')
+                ->whereNull('is_committed')
+                ->where(function ($query) use ($now) {
+                    $query->whereDate('created_at', '<', $now->toDateString())
+                        ->orWhere(function ($q) use ($now) {
+                            $q->whereDate('created_at', $now->toDateString())
+                                ->whereTime('end_time', '<', $now->format('H:i:s'));
+                        });
+                })
+                ->count();
+        } else {
+            $overdueCount = LeavePass::whereNull('actual_return_time')
+                ->whereNull('is_committed')
+                ->where('created_by', $user->id)
+                ->where(function ($query) use ($now) {
+                    $query->whereDate('created_at', '<', $now->toDateString())
+                        ->orWhere(function ($q) use ($now) {
+                            $q->whereDate('created_at', $now->toDateString())
+                                ->whereTime('end_time', '<', $now->format('H:i:s'));
+                        });
+                })
+                ->count();
+        }
+
+        if ($user->can('إدارة السيارات') || $user->can('الأجهزة الإلكترونية')) {
+            $custodyAlertCount = \App\Models\CustodyMaintenanceRequest::openCountFor($user);
+        }
+    }
+@endphp
+
+<header class="hrms-topbar" id="hrmsTopbar">
+    <button type="button" class="sidebar-toggle" id="sidebarToggle" title="القائمة">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <button type="button" class="hrms-top-search" id="navFinderOpen" title="بحث عن صفحة">
+        <i class="fas fa-search"></i>
+        <span>ابحث عن صفحة...</span>
+        <kbd>Ctrl K</kbd>
+    </button>
+
+    <div class="hrms-top-alerts">
+        @can('التنبيهات')
+            <a href="{{ route('dashboard') }}" class="hrms-top-chip" title="لوحة التنبيهات">
+                <i class="fas fa-bell"></i>
+                <span class="hrms-top-chip-label">لوحة</span>
+                <span class="hrms-top-dot"></span>
+            </a>
+        @endcan
+
+        @if($user && ($user->can('إدارة السيارات') || $user->can('الأجهزة الإلكترونية')))
+            <a href="{{ route('custody-maintenance.index') }}" class="hrms-top-chip {{ Route::is('custody-maintenance.*') ? 'is-current' : '' }}" title="طلبات صيانة العهدة">
+                <i class="fas fa-wrench"></i>
+                <span class="hrms-top-chip-label">عهدة</span>
+                @if($custodyAlertCount > 0)
+                    <span class="hrms-top-count">{{ $custodyAlertCount > 99 ? '99+' : $custodyAlertCount }}</span>
+                @endif
+            </a>
+        @endif
+
+        @can('تنبيه العقود و الاجازات')
+            <a href="{{ route('notifications.index') }}" class="hrms-top-chip is-gold" title="تنبيهات العقود والإجازات">
+                <i class="fas fa-file-contract"></i>
+                <span class="hrms-top-chip-label">التنبيهات</span>
+                <span class="hrms-top-count" id="notification-badge-sidebar" style="display:none">0</span>
+            </a>
+        @endcan
+
+        @if($overdueCount > 0)
+            <a href="{{ route('leave_passes.report_page') }}" class="hrms-top-chip is-danger" id="overdue-alert" title="تجاوزات التصاريح">
+                <i class="fas fa-hourglass-end"></i>
+                <span class="hrms-top-chip-label">تجاوز</span>
+                <span class="hrms-top-count is-on" id="alert-count">{{ $overdueCount }}</span>
+            </a>
+        @endif
+    </div>
+
+    <div class="hrms-top-user">
+        <span>{{ $user->name ?? '' }}</span>
+    </div>
+</header>
+
 <div class="nav-palette" id="navPalette" hidden>
     <div class="nav-palette-backdrop" data-close="1"></div>
     <div class="nav-palette-panel" role="dialog" aria-label="بحث الصفحات">
@@ -1034,11 +1013,6 @@
         <div class="nav-palette-list" id="navPaletteList"></div>
     </div>
 </div>
-
-<!-- زر التبديل -->
-<button class="sidebar-toggle" id="sidebarToggle">
-    <i class="fas fa-bars" style="color:#d4a856;"></i>
-</button>
 
 <!-- التنسيقات -->
 <style>
@@ -1978,6 +1952,11 @@ document.addEventListener('DOMContentLoaded', updateNotificationCount);
     });
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && !palette.hidden) closePalette();
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            if (palette.hidden) openPalette();
+            else closePalette();
+        }
     });
 })();
 </script>

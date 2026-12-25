@@ -32,12 +32,12 @@
     <!--@vite(['resources/css/' . (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') . '.css'])-->
 
     <link rel="stylesheet" href="{{ asset('assets/css/' . (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') . '.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/hrms-ui.css') }}?v=20261225">
+    <link rel="stylesheet" href="{{ asset('assets/css/hrms-ui.css') }}?v=20261225d">
 
   
 </head>
 
-<body class="d-flex flex-column min-vh-100 {{ !empty($impersonating) ? 'is-impersonating' : '' }} {{ !empty($viewOnly) ? 'is-view-only' : '' }}">
+<body class="d-flex flex-column min-vh-100 has-hrms-topbar {{ !empty($impersonating) ? 'is-impersonating' : '' }} {{ !empty($viewOnly) ? 'is-view-only' : '' }}">
     <div class="flex-grow-1 bg-gray-100">
         @include('layouts.navigation')
 
@@ -76,7 +76,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- App Scripts -->
-    <script  src="{{ asset('assets/js/app.js') }}?v=20261225"></script>
+    <script  src="{{ asset('assets/js/app.js') }}?v=20261225d"></script>
     <script>
     const companyName = "{{ config('app.company_name') }}";
     const logoUrl = "{{ asset('img/logoo.jpg') }}";

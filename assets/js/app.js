@@ -798,18 +798,61 @@ $(document).ready(function () {
 
 
 $(document).ready(function () {
-    $('.select2').select2({
-        allowClear: true,
-        width: '100%'
+    if ($.fn.select2) {
+        const originalSelect2 = $.fn.select2;
+        $.fn.select2 = function (options) {
+            if (options && typeof options === 'object' && this.hasClass('select2-hidden-accessible')) {
+                try { originalSelect2.call(this, 'destroy'); } catch (e) {}
+            }
+            return originalSelect2.apply(this, arguments);
+        };
+    }
+
+    function hrmsEnhanceSelects(root) {
+        if (!$.fn.select2) return;
+        $(root || document).find('select').each(function () {
+            const $el = $(this);
+            if ($el.hasClass('select2-hidden-accessible')) return;
+            if ($el.attr('data-no-select2') !== undefined || $el.hasClass('no-select2')) return;
+            if ($el.closest('.dataTables_length, .dt-length').length) return;
+            const size = parseInt($el.attr('size') || '1', 10);
+            if (size > 1) return;
+
+            const emptyOption = $el.find('option[value=""]').first();
+            const placeholder = $el.data('placeholder') || (emptyOption.length ? emptyOption.text() : 'اختر...');
+
+            $el.select2({
+                width: '100%',
+                dir: document.documentElement.getAttribute('dir') || 'rtl',
+                placeholder: placeholder,
+                allowClear: emptyOption.length > 0,
+                minimumResultsForSearch: 0,
+                dropdownParent: $el.closest('.modal').length ? $el.closest('.modal') : $(document.body),
+                language: {
+                    noResults: function () { return 'لا توجد نتائج'; },
+                    searching: function () { return 'جاري البحث...'; }
+                }
+            });
+        });
+    }
+
+    hrmsEnhanceSelects(document);
+
+    $(document).on('shown.bs.modal', function (e) {
+        hrmsEnhanceSelects(e.target);
+    });
+
+    $(document).ajaxComplete(function () {
+        hrmsEnhanceSelects(document);
     });
 
     $(document).on('select2:open', function () {
-        setTimeout(() => {
-            let searchField = document.querySelector('.select2-container--open .select2-search__field');
+        setTimeout(function () {
+            const searchField = document.querySelector('.select2-container--open .select2-search__field');
             if (searchField) {
                 searchField.focus();
             }
-        }, 100);
+        }, 30);
     });
 });
 
