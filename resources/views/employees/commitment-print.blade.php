@@ -147,46 +147,16 @@
         </section>
 
         <section class="hp-sec">
-            <h4>الراتب الحالي وتغييرات الراتب</h4>
+            <h4>الراتب الحالي</h4>
             @if(!$r['canSeeSalary'])
                 <div class="hp-empty">لا توجد صلاحية لعرض الراتب، أو الراتب مخفي لهذا الموظف.</div>
             @else
-                <div class="hp-kpis" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
+                <div class="hp-kpis" style="grid-template-columns:1fr;margin-bottom:0;">
                     <div class="hp-kpi">
                         <span>الراتب الحالي</span>
                         <b>{{ $emp->base_salary !== null ? number_format($emp->base_salary, 2).' '.($emp->currency ?: '') : '—' }}</b>
                     </div>
-                    <div class="hp-kpi">
-                        <span>تغييرات الراتب المسجّلة</span>
-                        <b>{{ $r['salaryChanges']->count() }}</b>
-                    </div>
                 </div>
-                @if($r['salaryChanges']->isEmpty())
-                    <div class="hp-empty">لا توجد حركات تغيير راتب مسجّلة</div>
-                @else
-                    <table class="hp-table">
-                        <thead>
-                            <tr>
-                                <th>التاريخ</th>
-                                <th>من</th>
-                                <th>إلى</th>
-                                <th>السبب</th>
-                                <th>بواسطة</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($r['salaryChanges'] as $change)
-                                <tr>
-                                    <td>{{ optional($change->change_date)->format('d/m/Y') ?: '—' }}</td>
-                                    <td>{{ $change->old_value }}</td>
-                                    <td>{{ $change->new_value }}</td>
-                                    <td>{{ $change->reason ?: '—' }}</td>
-                                    <td>{{ optional($change->changer)->name ?: '—' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                @endif
             @endif
         </section>
 

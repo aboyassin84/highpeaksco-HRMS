@@ -316,15 +316,15 @@
                                     <span>الراتب الحالي</span>
                                     <b>{{ $emp->base_salary !== null ? number_format($emp->base_salary, 2).' '.($emp->currency ?: '') : '—' }}</b>
                                 </div>
-                                <div class="box">
+                                <div class="box no-print">
                                     <span>تغييرات الراتب المسجّلة</span>
                                     <b>{{ $r['salaryChanges']->count() }}</b>
                                 </div>
                             </div>
                             @if($r['salaryChanges']->isEmpty())
-                                <div class="cm-empty">لا توجد حركات تغيير راتب مسجّلة</div>
+                                <div class="cm-empty no-print">لا توجد حركات تغيير راتب مسجّلة</div>
                             @else
-                                <table class="cm-table">
+                                <table class="cm-table no-print">
                                     <thead>
                                         <tr>
                                             <th>التاريخ</th>
