@@ -247,7 +247,9 @@
 .extra-chip:has(input:checked) { background: #0a2f52; color: #f5d78a; border-color: #0a2f52; }
 .perm-group-body { background: #fff; }
 </style>
+@endsection
 
+@push('scripts')
 <script>
 $(document).ready(function () {
     var currentUserId = null;
@@ -412,5 +414,5 @@ $(document).ready(function () {
     });
 });
 </script>
-@endsection
+@endpush
 @endcan
