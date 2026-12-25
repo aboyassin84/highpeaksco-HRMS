@@ -7,8 +7,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta http-equiv="Content-Language" content="{{ app()->getLocale() }}">
 
-    <title>@yield('title', config('app.name', 'Laravel'))</title>
-    <link rel="icon" href="{{ asset('logo.png') }}" type="image/png">
+    <title>@yield('title', config('app.company_name', config('app.name', 'Laravel')))</title>
+    @include('partials.og-meta')
+    <link rel="icon" href="{{ asset('og-image.jpg') }}" type="image/jpeg">
 
 
     <!-- Fonts -->
