@@ -810,16 +810,19 @@ $(document).ready(function () {
 
     function hrmsSelectShouldSkip($el) {
         const el = $el[0];
+        if (!el) return true;
         return $el.attr('data-no-select2') !== undefined
             || $el.hasClass('no-select2')
             || $el.hasClass('letter-type-native')
             || $el.hasClass('tom-select')
             || $el.hasClass('tomselected')
             || $el.hasClass('ts-hidden-accessible')
+            || $el.prop('multiple')
             || !!el.tomselect
             || $el.next('.ts-wrapper').length
             || $el.parent().is('.ts-wrapper, .ts-control')
-            || $el.closest('.letter-type-box, .ts-wrapper, .custom-select-wrap, .dataTables_length, .dt-length').length;
+            || $el.closest('.letter-type-box, .ts-wrapper, .custom-select-wrap, .dataTables_length, .dt-length').length
+            || (!$el.is(':visible') && !$el.closest('.modal').length);
     }
 
     function hrmsEnhanceSelects(root) {

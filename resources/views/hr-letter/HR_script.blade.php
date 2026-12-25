@@ -2813,27 +2813,30 @@ emdad: 'شركة إمداد',
         });
     }
 
-    const letterTypeTrigger = document.getElementById('letterTypeTrigger');
     const letterTypeMenu = document.getElementById('letterTypeMenu');
-    const letterTypeLabel = document.getElementById('letterTypeLabel');
     const letterTypeSelect = document.getElementById('letter_type');
-    function syncLetterTypeLabel(){
+    const letterTypeSearch = document.getElementById('letterTypeSearch');
+    function selectedLetterTypeText(){
         const current = letterTypeSelect.options[letterTypeSelect.selectedIndex];
-        const text = current && current.value ? current.text : 'اختر نوع الإفادة';
-        letterTypeLabel.textContent = text;
-        letterTypeLabel.classList.toggle('placeholder', !letterTypeSelect.value);
+        return current && current.value ? current.text : '';
+    }
+    function syncLetterTypeLabel(){
+        if(letterTypeSearch && document.activeElement !== letterTypeSearch){
+            letterTypeSearch.value = selectedLetterTypeText();
+        }
         document.querySelectorAll('.lt-item').forEach(function(item){
             item.classList.toggle('active', item.dataset.value === letterTypeSelect.value);
         });
     }
     window.syncLetterTypeLabel = syncLetterTypeLabel;
 
-    const letterTypeSearch = document.getElementById('letterTypeSearch');
     function filterLetterTypes(query){
+        const selectedText = selectedLetterTypeText();
         const q = (query || '').trim().toLowerCase();
+        const searching = q !== '' && q !== selectedText.toLowerCase();
         letterTypeMenu.querySelectorAll('.lt-item').forEach(function(item){
             const text = (item.textContent || '').toLowerCase();
-            const match = q === '' || text.indexOf(q) !== -1;
+            const match = !searching || text.indexOf(q) !== -1;
             item.classList.toggle('is-hidden', !match);
         });
         letterTypeMenu.querySelectorAll('.lt-title').forEach(function(title){
@@ -2843,40 +2846,46 @@ emdad: 'شركة إمداد',
                 if(next.classList.contains('lt-item') && !next.classList.contains('is-hidden')) visible = true;
                 next = next.nextElementSibling;
             }
-            title.classList.toggle('is-hidden', q !== '' && !visible);
+            title.classList.toggle('is-hidden', searching && !visible);
         });
+    }
+    function openLetterTypeMenu(){
+        if(!letterTypeMenu) return;
+        letterTypeMenu.classList.add('open');
+        if(letterTypeSearch) letterTypeSearch.setAttribute('aria-expanded', 'true');
+    }
+    function closeLetterTypeMenu(){
+        if(!letterTypeMenu) return;
+        letterTypeMenu.classList.remove('open');
+        if(letterTypeSearch) letterTypeSearch.setAttribute('aria-expanded', 'false');
+        syncLetterTypeLabel();
     }
     if(letterTypeSearch){
+        letterTypeSearch.addEventListener('focus', function(e){
+            e.stopPropagation();
+            openLetterTypeMenu();
+        });
+        letterTypeSearch.addEventListener('click', function(e){
+            e.stopPropagation();
+            openLetterTypeMenu();
+        });
         letterTypeSearch.addEventListener('input', function(){
+            openLetterTypeMenu();
             filterLetterTypes(this.value);
         });
-        letterTypeSearch.addEventListener('click', function(e){ e.stopPropagation(); });
     }
-    letterTypeTrigger.addEventListener('click', function(e){
-        e.stopPropagation();
-        const open = letterTypeMenu.classList.toggle('open');
-        this.setAttribute('aria-expanded', open ? 'true' : 'false');
-        this.classList.toggle('open', open);
-        if(open && letterTypeSearch){
-            letterTypeSearch.value = '';
-            filterLetterTypes('');
-            setTimeout(function(){ letterTypeSearch.focus(); }, 30);
-        }
-    });
     document.querySelectorAll('.lt-item').forEach(function(item){
-        item.addEventListener('click', function(){
+        item.addEventListener('click', function(e){
+            e.stopPropagation();
             letterTypeSelect.value = this.dataset.value;
             letterTypeSelect.dispatchEvent(new Event('change'));
+            if(letterTypeSearch) letterTypeSearch.value = this.textContent.trim();
             syncLetterTypeLabel();
-            letterTypeMenu.classList.remove('open');
-            letterTypeTrigger.setAttribute('aria-expanded','false');
-            letterTypeTrigger.classList.remove('open');
+            closeLetterTypeMenu();
         });
     });
     document.addEventListener('click', function(){
-        letterTypeMenu.classList.remove('open');
-        letterTypeTrigger.setAttribute('aria-expanded','false');
-        letterTypeTrigger.classList.remove('open');
+        closeLetterTypeMenu();
     });
     syncLetterTypeLabel();
 
@@ -3053,10 +3062,7 @@ emdad: 'شركة إمداد',
         if(e.key === 'Escape'){
             closeTableModal();
             closeDraftsList();
-            const menu = document.getElementById('letterTypeMenu');
-            const trigger = document.getElementById('letterTypeTrigger');
-            if(menu) menu.classList.remove('open');
-            if(trigger){ trigger.setAttribute('aria-expanded','false'); trigger.classList.remove('open'); }
+            closeLetterTypeMenu();
         }
     });
 
