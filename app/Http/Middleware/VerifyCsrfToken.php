@@ -13,6 +13,10 @@ class VerifyCsrfToken extends Middleware
      */
     protected $except = [
         'api/f/receive',
+        'api/f/employees',
+        'api/f/projects',
         'HRMS/api/f/receive',
+        'HRMS/api/f/employees',
+        'HRMS/api/f/projects',
     ];
 }

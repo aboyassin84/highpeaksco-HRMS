@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\FingerprintSyncEvent;
+use App\Models\Project;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -11,33 +12,20 @@ use Illuminate\Support\Facades\Log;
 class FingerprintSyncController extends Controller
 {
     /**
-     * استقبال بصمات سيرفر البصمة الخارجي وحفظها في fingerprint_sync_events.
-     * المعالجة إلى جدول الحضور تتم لاحقاً بأمر fingerprint:process-sync.
+     * استقبال البصمات من سيرفر البصمة، وإرجاع الموظفين والمشاريع لنفس السيرفر.
      */
     public function receive(Request $request)
     {
         if (!$this->validToken($request)) {
-            return response()->json([
-                'success' => false,
-                'error' => 'توكين غير صالح أو مفقود',
-            ], 401);
+            return $this->unauthorized();
         }
 
         $payload = $request->all();
         unset($payload['token']);
 
-        $items = $this->normalizeItems($payload);
-        if ($items === []) {
-            return response()->json([
-                'success' => false,
-                'error' => 'لا توجد بيانات بصمة في الطلب',
-            ], 422);
-        }
-
         $stored = 0;
         $errors = [];
-
-        foreach ($items as $index => $item) {
+        foreach ($this->punchItems($payload) as $index => $item) {
             try {
                 $this->storeEvent(is_array($item) ? $item : []);
                 $stored++;
@@ -53,12 +41,72 @@ class FingerprintSyncController extends Controller
             }
         }
 
-        return response()->json([
-            'success' => $stored > 0,
+        return response()->json(array_merge([
+            'success' => true,
             'stored' => $stored,
             'failed' => count($errors),
             'errors' => $errors,
-        ], $stored > 0 ? 200 : 422);
+            'employees_update' => true,
+        ], $this->catalog($request)));
+    }
+
+    public function employees(Request $request)
+    {
+        if (!$this->validToken($request)) {
+            return $this->unauthorized();
+        }
+
+        return response()->json($this->catalog($request));
+    }
+
+    public function projects(Request $request)
+    {
+        if (!$this->validToken($request)) {
+            return $this->unauthorized();
+        }
+
+        return response()->json([
+            'projects' => $this->projectRows(),
+        ]);
+    }
+
+    private function catalog(Request $request): array
+    {
+        $projectId = $request->input('project_id');
+
+        $query = Employee::query()
+            ->select('id', 'name', 'job_number', 'project_id', 'is_active')
+            ->with(['project:id,name'])
+            ->where('is_active', true)
+            ->orderBy('id');
+
+        if ($projectId) {
+            $query->where('project_id', $projectId);
+        }
+
+        $employees = $query->get()->map(function (Employee $emp) {
+            return [
+                'id' => $emp->id,
+                'name' => $emp->name,
+                'job_number' => $emp->job_number,
+                'project_id' => $emp->project_id,
+                'project' => $emp->project?->name,
+            ];
+        })->values();
+
+        return [
+            'employees' => $employees,
+            'projects' => $this->projectRows(),
+        ];
+    }
+
+    private function projectRows()
+    {
+        return Project::query()
+            ->select('id', 'name')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
     }
 
     private function validToken(Request $request): bool
@@ -70,7 +118,15 @@ class FingerprintSyncController extends Controller
         return $expected !== '' && $received !== '' && hash_equals($expected, $received);
     }
 
-    private function normalizeItems(array $payload): array
+    private function unauthorized()
+    {
+        return response()->json([
+            'success' => false,
+            'error' => 'توكين غير صالح أو مفقود',
+        ], 401);
+    }
+
+    private function punchItems(array $payload): array
     {
         if (isset($payload['events']) && is_array($payload['events'])) {
             return array_values($payload['events']);
@@ -84,11 +140,16 @@ class FingerprintSyncController extends Controller
             return $payload;
         }
 
-        if ($payload === []) {
-            return [];
+        if (
+            isset($payload['event_timestamp'])
+            || isset($payload['timestamp'])
+            || isset($payload['zk_user_id'])
+            || isset($payload['payload'])
+        ) {
+            return [$payload];
         }
 
-        return [$payload];
+        return [];
     }
 
     private function storeEvent(array $item): void

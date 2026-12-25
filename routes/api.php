@@ -34,6 +34,8 @@ Route::group(['prefix' => 'payroll-approval'], function () {
 
 
 Route::match(['get', 'post'], '/f/receive', [FingerprintSyncController::class, 'receive']);
+Route::match(['get', 'post'], '/f/employees', [FingerprintSyncController::class, 'employees']);
+Route::match(['get', 'post'], '/f/projects', [FingerprintSyncController::class, 'projects']);
 
 // النظام القديم المباشر (غير مستخدم — يكتب في fingerprint_logs)
 //Route::post('/receiveFinger/Data', [FingerPrintLogController::class, 'receiveFingerprintData']);
