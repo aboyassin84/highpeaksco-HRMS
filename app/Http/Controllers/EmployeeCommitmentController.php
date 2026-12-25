@@ -453,12 +453,7 @@ class EmployeeCommitmentController extends Controller
         usort($list, fn ($a, $b) => $b['amount'] <=> $a['amount']);
 
         return array_map(function ($row) {
-            $qty = $row['qty'];
-            $qtyText = abs($qty - round($qty)) < 0.05
-                ? (string) (int) round($qty)
-                : rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.');
-            $row['qty'] = $qty;
-            $row['qtyText'] = $qtyText.' '.$row['unit'];
+            $row['qtyText'] = $this->qtyLabel($row['qty'], $row['unit']);
             return $row;
         }, $list);
     }
@@ -492,6 +487,22 @@ class EmployeeCommitmentController extends Controller
             'qty' => $this->parseQty($notes, 1),
             'unit' => $unit,
         ];
+    }
+
+    private function qtyLabel(float $qty, string $unit): string
+    {
+        $isWhole = abs($qty - round($qty)) < 0.05;
+        $n = $isWhole ? (int) round($qty) : $qty;
+        $text = $isWhole ? (string) $n : rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.');
+        $plural = [
+            'يوم' => 'أيام',
+            'ساعة' => 'ساعات',
+            'مرة' => 'مرات',
+            'قيد' => 'قيود',
+            'مكافأة' => 'مكافآت',
+        ];
+        $word = ($n == 1) ? $unit : ($plural[$unit] ?? $unit);
+        return $text.' '.$word;
     }
 
     private function parseQty(string $notes, float $default = 1): float

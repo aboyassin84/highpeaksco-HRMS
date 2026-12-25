@@ -389,7 +389,7 @@
                                         <div class="box penalty">
                                             <div>
                                                 <span>{{ $group['label'] }}</span>
-                                                <small>{{ $group['qtyText'] }} · {{ $group['count'] }} خصم
+                                                <small>{{ $group['qtyText'] }} · {{ $group['count'] }} {{ $group['count'] == 1 ? 'خصم' : 'خصومات' }}
                                                     @if($group['from'])
                                                         · من {{ $group['from']->format('d/m') }} إلى {{ $group['to']->format('d/m') }}
                                                     @endif
