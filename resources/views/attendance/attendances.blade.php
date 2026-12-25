@@ -1467,9 +1467,9 @@
 
     <script>
         const userPermissions = {
-            canEdit: @json(auth()->user()->can('تعديل حضور و انصراف')),
-            canDelete: @json(auth()->user()->can('حذف حضور و انصراف')),
-            isManager: @json(auth()->user()->can('مدير الشؤون الادارية'))
+            canEdit: @json(auth()->user()->role === 'admin' || auth()->user()->can('تعديل') || auth()->user()->can('الحضور و الانصراف|تعديل') || auth()->user()->can('تعديل حضور و انصراف')),
+            canDelete: @json(auth()->user()->role === 'admin' || auth()->user()->can('حذف') || auth()->user()->can('الحضور و الانصراف|حذف') || auth()->user()->can('حذف حضور و انصراف')),
+            isManager: @json(auth()->user()->role === 'admin' || auth()->user()->can('مدير الشؤون الادارية'))
         };
         const routes = {
             checkOfficialHoliday: "{{ route('holidays.checkOfficialHoliday') }}",
