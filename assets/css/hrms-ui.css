@@ -191,6 +191,13 @@ table.dataTable tbody tr:hover,
 .has-hrms-topbar {
     padding-top: 62px;
 }
+.has-hrms-topbar main.py-5 {
+    padding-top: 8px;
+    padding-bottom: 1.25rem;
+}
+.has-hrms-topbar main .container.mt-4 {
+    margin-top: 0 !important;
+}
 .hrms-topbar {
     position: fixed;
     top: 0;

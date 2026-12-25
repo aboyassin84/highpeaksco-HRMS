@@ -33,7 +33,7 @@
     <!--@vite(['resources/css/' . (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') . '.css'])-->
 
     <link rel="stylesheet" href="{{ asset('assets/css/' . (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') . '.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/hrms-ui.css') }}?v=20261225j">
+    <link rel="stylesheet" href="{{ asset('assets/css/hrms-ui.css') }}?v=20261225k">
 
   
 </head>
