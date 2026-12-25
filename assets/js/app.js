@@ -876,7 +876,11 @@ $(document).ready(function () {
 
     function hrmsEnhanceChrome() {
         $('#statsSection').addClass('hrms-stats');
-        $('.row').has('> [class*="col"] > .stats-card, > [class*="col"] > .stat-card').addClass('hrms-stats');
+        $('.row').filter(function () {
+            const $row = $(this);
+            if ($row.closest('main').children('.container').children('.row').is($row)) return false;
+            return $row.children('[class*="col"]').children('.stats-card, .stat-card, .hrms-stat').length > 0;
+        }).addClass('hrms-stats');
 
         $('.card-body').each(function () {
             const $body = $(this);

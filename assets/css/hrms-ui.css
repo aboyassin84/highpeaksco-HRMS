@@ -195,8 +195,16 @@ table.dataTable tbody tr:hover,
     padding-top: 8px;
     padding-bottom: 1.25rem;
 }
-.has-hrms-topbar main .container.mt-4 {
+.has-hrms-topbar main > .container.mt-4 {
     margin-top: 0 !important;
+}
+.has-hrms-topbar main > .container > .row {
+    display: flex !important;
+}
+.has-hrms-topbar main > .container > .row > [class*="col-"] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
 }
 .hrms-topbar {
     position: fixed;
@@ -550,20 +558,16 @@ select.tomselected + .select2-container,
 }
 
 /* ===== Stats / totals ===== */
-#statsSection,
-.hrms-stats,
-.row:has(> [class*="col"] > .stats-card),
-.row:has(> [class*="col"] > .stat-card) {
+#statsSection.hrms-stats,
+.hrms-stats {
     display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
     gap: 14px;
     margin-bottom: 18px !important;
     --bs-gutter-x: 0;
 }
-#statsSection > [class*="col-"],
-.hrms-stats > [class*="col-"],
-.row:has(> [class*="col"] > .stats-card) > [class*="col-"],
-.row:has(> [class*="col"] > .stat-card) > [class*="col-"] {
+#statsSection.hrms-stats > [class*="col-"],
+.hrms-stats > [class*="col-"] {
     width: auto !important;
     max-width: none !important;
     flex: none !important;
@@ -713,19 +717,9 @@ select.tomselected + .select2-container,
 .hrms-stat.is-success .hrms-stat-icon { background: rgba(15, 118, 110, 0.12); color: #0f766e; }
 .hrms-stat.is-danger .hrms-stat-icon { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
 
-@media (max-width: 1199px) {
-    #statsSection,
-    .hrms-stats,
-    .row:has(> [class*="col"] > .stats-card),
-    .row:has(> [class*="col"] > .stat-card) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
 @media (max-width: 576px) {
-    #statsSection,
-    .hrms-stats,
-    .row:has(> [class*="col"] > .stats-card),
-    .row:has(> [class*="col"] > .stat-card) {
+    #statsSection.hrms-stats,
+    .hrms-stats {
         grid-template-columns: 1fr;
     }
 }
