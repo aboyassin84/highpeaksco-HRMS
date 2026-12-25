@@ -10,7 +10,7 @@ class LinkPortalViews extends Command
 {
     protected $signature = 'hrms:link-portal-views';
 
-    protected $description = 'إنشاء VIEW في قاعدة HRMS للجداول الموجودة في قاعدة الموبايل';
+    protected $description = 'التحقق من قاعدة الموبايل وربط جداول البوابة بدون فيو عبر اتصال portal';
 
     protected array $tables = [
         'custody_maintenance_requests',
@@ -41,28 +41,30 @@ class LinkPortalViews extends Command
             return self::FAILURE;
         }
 
+        $missing = [];
+        $empty = [];
+
         foreach ($this->tables as $table) {
             try {
-                DB::connection('portal')->table($table)->limit(1)->get();
+                $count = DB::connection('portal')->table($table)->count();
+                $this->info("{$table}: {$count} صف");
+                if ($count === 0) {
+                    $empty[] = $table;
+                }
             } catch (Throwable $e) {
-                $this->warn("تخطي {$table}: غير موجود في قاعدة الموبايل.");
-                continue;
+                $this->warn("غير موجود في قاعدة الموبايل: {$table}");
+                $missing[] = $table;
             }
-
-            $quotedDb = str_replace('`', '``', $mobileDb);
-            $quotedTable = str_replace('`', '``', $table);
-
-            DB::statement("DROP VIEW IF EXISTS `{$quotedTable}`");
-            DB::statement("DROP TABLE IF EXISTS `{$quotedTable}`");
-            DB::statement(
-                "CREATE SQL SECURITY INVOKER VIEW `{$quotedTable}` AS SELECT * FROM `{$quotedDb}`.`{$quotedTable}`"
-            );
-
-            $count = DB::table($table)->count();
-            $this->info("VIEW {$table} ← {$mobileDb}.{$table}  ({$count} صف)");
         }
 
-        $this->info('تم.');
+        if ($missing || $empty) {
+            $this->newLine();
+            $this->warn('قاعدة highpeak2_HRMS_Mobile على السيرفر الجديد مش نفس بيانات السيرفر القديم.');
+            $this->line('استورد دامب tzqjcipe_HRMS_Mobile القديم داخل highpeak2_HRMS_Mobile.');
+        }
+
+        $this->newLine();
+        $this->comment('الفيو عبر يوزر HRMS مش هينفع على الاستضافة: كل قاعدة ليوزر. التطبيق هيستخدم اتصال portal مباشرة.');
 
         return self::SUCCESS;
     }

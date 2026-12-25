@@ -67,7 +67,7 @@ return [
             'driver' => 'mysql',
             'host' => env('PORTAL_DB_HOST', env('DB_HOST', '127.0.0.1')),
             'port' => env('PORTAL_DB_PORT', env('DB_PORT', '3306')),
-            'database' => env('PORTAL_DB_DATABASE', 'tzqjcipe_HRMS_Mobile'),
+            'database' => env('PORTAL_DB_DATABASE', 'highpeak2_HRMS_Mobile'),
             'username' => env('PORTAL_DB_USERNAME', env('DB_USERNAME', 'forge')),
             'password' => env('PORTAL_DB_PASSWORD', env('DB_PASSWORD', '')),
             'unix_socket' => env('DB_SOCKET', ''),

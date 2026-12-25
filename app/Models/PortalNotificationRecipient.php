@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class PortalNotificationRecipient extends Model
 {
+    use Concerns\UsesPortalConnection;
+
     protected $table = 'portal_notification_recipients';
 
     protected $guarded = [];

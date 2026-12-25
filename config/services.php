@@ -32,8 +32,8 @@ return [
     ],
 
     'portal' => [
-        'url' => env('PORTAL_URL', 'https://highpeaksco.com/HRMS_Mobile'),
-        'database' => env('PORTAL_DB_DATABASE', 'tzqjcipe_HRMS_Mobile'),
+        'url' => env('PORTAL_URL', 'https://hrms-mobile.highpeaksco.net'),
+        'database' => env('PORTAL_DB_DATABASE', 'highpeak2_HRMS_Mobile'),
         'api_token' => env('PORTAL_API_TOKEN', ''),
     ],
 
