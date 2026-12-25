@@ -238,6 +238,7 @@ Route::post('/documents/{id}/delete', [EmployeeController::class, 'destroyDocume
 Route::get('/employees/missing-data-report', [EmployeeController::class, 'missingDataReport'])
     ->name('employees.missing-data-report');
     Route::get('/employees/commitment-report/employees', [EmployeeCommitmentController::class, 'employees'])->name('employees.commitment-employees');
+    Route::get('/employees/commitment-report/print', [EmployeeCommitmentController::class, 'print'])->name('employees.commitment-print');
     Route::get('/employees/commitment-report', [EmployeeCommitmentController::class, 'index'])->name('employees.commitment-report');
 
     Route::match(['get', 'post'], '/employees/datatable', [EmployeeController::class, 'datatable'])->name('employees.datatable');

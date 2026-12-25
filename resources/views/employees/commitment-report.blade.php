@@ -28,23 +28,25 @@
 }
 .cm-sheet { background: #fff; border: 1px solid #e6edf5; border-radius: 24px; overflow: hidden; box-shadow: 0 16px 40px rgba(11,28,51,.08); }
 .cm-person {
-    display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
-    padding: 18px 20px; background: linear-gradient(135deg, #0b1c33, #163a6b); color: #fff;
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    padding: 12px 16px; background: linear-gradient(135deg, #0b1c33, #163a6b); color: #fff;
 }
-.cm-photo { width: 84px; height: 98px; border-radius: 12px; overflow: hidden; border: 2px solid #c9a24b; background: #dbe4ee; flex-shrink: 0; }
+.cm-photo { width: 64px; height: 76px; border-radius: 10px; overflow: hidden; border: 2px solid #c9a24b; background: #dbe4ee; flex-shrink: 0; }
 .cm-photo img { width: 100%; height: 100%; object-fit: cover; }
-.cm-photo .ph { width: 100%; height: 100%; display: grid; place-items: center; color: #0a2f52; font-size: 28px; font-weight: 900; }
-.cm-person h2 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 900; }
-.cm-person .meta { color: #d7e3f0; font-weight: 700; }
-.cm-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.cm-pill { background: rgba(255,255,255,.1); border: 1px solid rgba(245,215,138,.35); color: #f5d78a; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 800; }
+.cm-photo .ph { width: 100%; height: 100%; display: grid; place-items: center; color: #0a2f52; font-size: 22px; font-weight: 900; }
+.cm-person h2 { margin: 0 0 2px; font-size: 1.15rem; font-weight: 900; }
+.cm-person .meta { color: #d7e3f0; font-weight: 700; font-size: 13px; }
+.cm-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.cm-pill { background: rgba(255,255,255,.1); border: 1px solid rgba(245,215,138,.35); color: #f5d78a; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 800; }
 .cm-grade {
-    margin-inline-start: auto; min-width: 118px; text-align: center;
+    margin-inline-start: auto; min-width: 108px; text-align: center;
     background: rgba(255,255,255,.08); border: 1px solid rgba(245,215,138,.35);
-    border-radius: 18px; padding: 10px 12px;
+    border-radius: 12px; padding: 6px 10px;
 }
-.cm-grade b { display: block; font-size: 1.6rem; color: #f5d78a; }
+.cm-grade small { display: block; font-size: 10px; font-weight: 800; opacity: .75; }
+.cm-grade b { display: block; font-size: 1.35rem; color: #f5d78a; line-height: 1.2; }
 .cm-grade span { font-size: 12px; font-weight: 800; }
+.cm-explain { font-size: 12px; font-weight: 700; color: #475569; margin: -6px 0 14px; line-height: 1.7; }
 .cm-grade.excellent b { color: #86efac; }
 .cm-grade.good b { color: #f5d78a; }
 .cm-grade.mid b { color: #fdba74; }
@@ -93,9 +95,14 @@
 .cm-salary .box b { display: block; font-size: 1.25rem; color: #0a2f52; }
 .cm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media print {
-    .cm-filters, .cm-actions, .emp-toolbar, nav, footer, .hrms-topbar { display: none !important; }
+    .cm-filters, .cm-actions, .emp-toolbar, nav, footer, .hrms-topbar, .cm-hero { display: none !important; }
     .cm-hero, .cm-sheet { box-shadow: none !important; }
     .cm-page { margin: 0; }
+    .cm-person { padding: 8px 0 !important; background: #fff !important; color: #122033 !important; border-bottom: 2px solid #0a2f52; }
+    .cm-person h2, .cm-person .meta, .cm-pill { color: #122033 !important; border-color: #d9e3ee; }
+    .cm-photo { width: 46px; height: 54px; }
+    .cm-grade { background: #f7fafc; border: 2px solid #0a2f52; }
+    .cm-grade b { color: #0a2f52 !important; font-size: 1.1rem; }
 }
 @media (max-width: 768px) {
     .cm-salary { grid-template-columns: 1fr; }
@@ -154,7 +161,7 @@
         </div>
     @else
         <div class="cm-actions no-print mb-3">
-            <button type="button" class="btn btn-dark rounded-pill" onclick="window.print()"><i class="fas fa-print me-1"></i> طباعة</button>
+            <a class="btn btn-dark rounded-pill" href="{{ route('employees.commitment-print', ['project_id' => $projectId, 'employee_id' => $employeeId, 'from' => $from, 'to' => $to]) }}" target="_blank"><i class="fas fa-print me-1"></i> طباعة</a>
             <a class="btn btn-outline-secondary rounded-pill" href="{{ route('employees.show', $emp) }}">ملف الموظف</a>
         </div>
 
@@ -179,7 +186,8 @@
                     </div>
                 </div>
                 <div class="cm-grade {{ $r['grade']['key'] }}">
-                    <b>{{ $r['score'] !== null ? $r['score'] : '—' }}</b>
+                    <small>نسبة الالتزام</small>
+                    <b>{{ $r['score'] !== null ? $r['score'].'%' : '—' }}</b>
                     <span>{{ $r['grade']['label'] }}</span>
                 </div>
             </div>
@@ -192,12 +200,16 @@
                 @endif
 
                 <div class="cm-kpis">
-                    <div class="cm-kpi teal"><span>أيام الالتزام</span><b>{{ $r['workDays'] }}</b><small>حضور / تأخير / انصراف مبكر</small></div>
+                    <div class="cm-kpi teal"><span>أيام الحضور</span><b>{{ $r['workDays'] }}</b><small>حضور مسجّل خلال الفترة</small></div>
                     <div class="cm-kpi gold"><span>تأخير</span><b>{{ $r['statusCounts']['late'] }}</b><small>{{ $r['lateMinutes'] }} دقيقة</small></div>
                     <div class="cm-kpi red"><span>غياب</span><b>{{ $r['statusCounts']['absent'] }}</b><small>بدون عذر مسجّل</small></div>
                     <div class="cm-kpi cyan"><span>إجازات الفترة</span><b>{{ $r['leaveDaysInRange'] }}</b><small>{{ $r['leaves']->count() }} طلب معتمد</small></div>
                     <div class="cm-kpi navy"><span>مهمة / إضافي</span><b>{{ $r['statusCounts']['on_mission'] }}</b><small>{{ round($r['overtimeMinutes']/60, 1) }} ساعة إضافي</small></div>
-                    <div class="cm-kpi slate"><span>نسبة الالتزام</span><b>{{ $r['commitmentPct'] !== null ? $r['commitmentPct'].'%' : '—' }}</b><small>{{ $r['grade']['hint'] }}</small></div>
+                    <div class="cm-kpi slate"><span>نسبة الالتزام</span><b>{{ $r['score'] !== null ? $r['score'].'%' : '—' }}</b><small>{{ $r['grade']['label'] }}</small></div>
+                </div>
+                <div class="cm-explain">
+                    نسبة الالتزام رقم واحد: تبدأ من نسبة الحضور ثم تُخصم أيام التأخير والانصراف المبكر ونقص البصمة.
+                    {{ $r['scoreExplain'] }}.
                 </div>
 
                 <section class="cm-sec">

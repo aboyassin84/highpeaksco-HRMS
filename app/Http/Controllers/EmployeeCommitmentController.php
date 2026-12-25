@@ -154,14 +154,16 @@ class EmployeeCommitmentController extends Controller
 
         $workDays = $statusCounts['present'] + $statusCounts['late'] + $statusCounts['early_leave'];
         $expected = $workDays + $statusCounts['absent'];
-        $commitmentPct = $expected > 0 ? round(($workDays / $expected) * 100, 1) : null;
-        $score = $commitmentPct;
+        $attendancePct = $expected > 0 ? round(($workDays / $expected) * 100, 1) : null;
+        $score = $attendancePct;
         if ($score !== null) {
             $score = max(0, min(100, round(
                 $score - ($statusCounts['late'] * 1.2) - ($statusCounts['early_leave'] * 0.8) - ($noFingerprint * 0.4),
                 1
             )));
         }
+        $commitmentPct = $score;
+        $scoreExplain = $this->scoreExplain($attendancePct, $statusCounts, $noFingerprint);
 
         $grade = $this->grade($score, $statusCounts['absent']);
 
@@ -316,8 +318,10 @@ class EmployeeCommitmentController extends Controller
             'breakdown' => $breakdown,
             'workDays' => $workDays,
             'expected' => $expected,
+            'attendancePct' => $attendancePct,
             'commitmentPct' => $commitmentPct,
             'score' => $score,
+            'scoreExplain' => $scoreExplain,
             'grade' => $grade,
             'lateMinutes' => $lateMinutes,
             'overtimeMinutes' => $overtimeMinutes,
@@ -339,6 +343,56 @@ class EmployeeCommitmentController extends Controller
             'contractEnd' => $contractEnd,
             'lastAttendance' => $attendances->last(),
         ];
+    }
+
+    public function print(Request $request)
+    {
+        $user = Auth::user();
+        \Illuminate\Support\Facades\Gate::define('تقرير التزام الموظف', function ($authUser) {
+            return $authUser->hasPermission('تقرير التزام الموظف') || $authUser->role === 'admin';
+        });
+        abort_unless($user && ($user->can('تقرير التزام الموظف') || $user->role === 'admin'), 403);
+
+        $projectIds = $user->projects()->pluck('project_id')->map(fn ($id) => (int) $id)->all();
+        $employeeId = (int) $request->query('employee_id', 0);
+        $from = $this->parseDate($request->query('from')) ?: now()->startOfMonth()->toDateString();
+        $to = $this->parseDate($request->query('to')) ?: now()->toDateString();
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        $employee = Employee::with(['project', 'department', 'shift', 'documents', 'createdBy', 'updatedBy'])
+            ->where('is_active', true)
+            ->find($employeeId);
+        abort_unless($employee && in_array((int) $employee->project_id, $projectIds, true), 404);
+
+        $report = $this->buildReport($employee, $from, $to, $user);
+
+        return view('employees.commitment-print', compact('report', 'from', 'to'));
+    }
+
+    private function scoreExplain(?float $attendancePct, array $statusCounts, int $noFingerprint): string
+    {
+        if ($attendancePct === null) {
+            return 'لم يُسجل حضور كافٍ في الفترة';
+        }
+        $parts = [];
+        $absent = (int) ($statusCounts['absent'] ?? 0);
+        if ($absent === 0) {
+            $parts[] = 'الحضور مكتمل بدون غياب';
+        } else {
+            $parts[] = 'نسبة الحضور '.$attendancePct.'٪ مع '.$absent.' يوم غياب';
+        }
+        if (($statusCounts['late'] ?? 0) > 0) {
+            $parts[] = $statusCounts['late'].' يوم تأخير';
+        }
+        if (($statusCounts['early_leave'] ?? 0) > 0) {
+            $parts[] = $statusCounts['early_leave'].' انصراف مبكر';
+        }
+        if ($noFingerprint > 0) {
+            $parts[] = $noFingerprint.' أيام بصمة ناقصة';
+        }
+        return implode('، ', $parts);
     }
 
     private function grade(?float $score, int $absent): array

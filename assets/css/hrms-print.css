@@ -221,6 +221,93 @@ html, body.hp-print {
     gap: 8px;
     margin-bottom: 14px;
 }
+.hp-kpis.is-6 { grid-template-columns: repeat(3, 1fr); }
+
+.hp-emp-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0 8px;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--hp-navy);
+}
+.hp-emp-line .hp-photo {
+    width: 46px;
+    height: 54px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+.hp-emp-line h3 {
+    margin: 0 0 2px;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--hp-navy-2);
+}
+.hp-emp-line p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--hp-muted);
+    font-weight: 700;
+}
+.hp-grade-mini {
+    margin-inline-start: auto;
+    text-align: center;
+    min-width: 92px;
+    padding: 4px 10px;
+    border: 2px solid var(--hp-navy);
+    border-radius: 8px;
+    background: #f7fafc;
+    flex-shrink: 0;
+}
+.hp-grade-mini small {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--hp-muted);
+}
+.hp-grade-mini b {
+    display: block;
+    font-size: 18px;
+    color: var(--hp-navy);
+    line-height: 1.2;
+}
+.hp-grade-mini span {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+}
+.hp-grade-mini.excellent b { color: #047857; }
+.hp-grade-mini.good b { color: #0a2f52; }
+.hp-grade-mini.mid b { color: #b45309; }
+.hp-grade-mini.weak b { color: #b42318; }
+.hp-note {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--hp-muted);
+    margin: 0 0 10px;
+    line-height: 1.6;
+}
+.hp-alert {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 8px;
+    margin-bottom: 5px;
+    border-radius: 6px;
+    border: 1px solid var(--hp-line);
+}
+.hp-alert.warn { background: #fffbeb; color: #92400e; }
+.hp-alert.bad { background: #fef2f2; color: #991b1b; }
+.hp-alert.muted { background: #f1f5f9; color: #334155; }
+.hp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hp-chip {
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid var(--hp-line);
+}
+.hp-chip.bad { background: #fef2f2; color: #b42318; border-color: #fecaca; }
+.hp-chip.ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
 
 .hp-kpi {
     border: 1px solid var(--hp-line);
