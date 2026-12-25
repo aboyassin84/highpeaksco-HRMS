@@ -9,6 +9,8 @@ use App\Models\Project;
 use App\Models\JobTitle;
 use App\Models\Housing;
 use App\Models\EmployeeDocument;
+use App\Models\EmployeeContract;
+use App\Models\ShiftHistory;
 use App\Models\Device;
 use Illuminate\Http\Request;
 use App\Models\EmployeeHistory; // ✅ أضف هذا السطر
@@ -602,9 +604,16 @@ if ($request->hasFile('documents')) {
 
     $lastAttendanceDate = $employee->attendances()->max('date');
 
-    $employee->load(['department', 'shift', 'project', 'documents']);
+    $employee->load(['department', 'shift', 'project', 'documents', 'createdBy', 'updatedBy']);
     
     $employee->last_attendance_date = $lastAttendanceDate;
+
+    $shiftHistories = ShiftHistory::where('employee_id', $employee->id)
+        ->orderByDesc('change_date')
+        ->get();
+    $allContracts = EmployeeContract::where('employee_id', $employee->id)
+        ->orderByDesc('start_date')
+        ->get();
 
     // ✅ ====== التحكم في إظهار الراتب ====== ✅
     if ($employee->hide_salary == 1 && !$user->can('show_hidden_salary')) {
@@ -617,7 +626,7 @@ if ($request->hasFile('documents')) {
         $employee->hidden_dots = '';
     }
 
-    return view('employees.show', compact('employee'));
+    return view('employees.show', compact('employee', 'shiftHistories', 'allContracts'));
 }
 
    public function edit(Employee $employee)
