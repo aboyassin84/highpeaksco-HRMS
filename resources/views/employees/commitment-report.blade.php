@@ -428,6 +428,7 @@ $(function () {
             placeholder: 'ابحث بالاسم أو الرقم الوظيفي',
             allowClear: true,
             minimumResultsForSearch: 0,
+            dropdownParent: $(document.body),
             language: {
                 noResults: function () { return 'لا توجد نتائج'; },
                 searching: function () { return 'جاري البحث...'; }

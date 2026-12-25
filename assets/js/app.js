@@ -776,7 +776,7 @@ $(document).ready(function () {
         };
     }
 
-    function hrmsSelectShouldSkip($el) {
+    function hrmsSelectIsCustom($el) {
         const el = $el[0];
         if (!el) return true;
         return $el.attr('data-no-select2') !== undefined
@@ -789,15 +789,14 @@ $(document).ready(function () {
             || !!el.tomselect
             || $el.next('.ts-wrapper').length
             || $el.parent().is('.ts-wrapper, .ts-control')
-            || $el.closest('.letter-type-box, .ts-wrapper, .custom-select-wrap, .dataTables_length, .dt-length').length
-            || (!$el.is(':visible') && !$el.closest('.modal').length);
+            || $el.closest('.letter-type-box, .ts-wrapper, .custom-select-wrap, .dataTables_length, .dt-length').length;
     }
 
     function hrmsEnhanceSelects(root) {
         if (!$.fn.select2) return;
         $(root || document).find('select').each(function () {
             const $el = $(this);
-            if (hrmsSelectShouldSkip($el)) {
+            if (hrmsSelectIsCustom($el)) {
                 if ($el.hasClass('select2-hidden-accessible')) {
                     try { $el.select2('destroy'); } catch (e) {}
                 }
@@ -805,6 +804,7 @@ $(document).ready(function () {
                 return;
             }
             if ($el.hasClass('select2-hidden-accessible')) return;
+            if (!$el.is(':visible') && !$el.closest('.modal').length) return;
             const size = parseInt($el.attr('size') || '1', 10);
             if (size > 1) return;
 
