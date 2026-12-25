@@ -875,6 +875,9 @@ $(document).ready(function () {
         setTimeout(function () {
             const searchField = document.querySelector('.select2-container--open .select2-search__field');
             if (searchField) {
+                if (!searchField.getAttribute('placeholder')) {
+                    searchField.setAttribute('placeholder', 'ابحث بالاسم أو الرقم الوظيفي');
+                }
                 searchField.focus();
             }
         }, 30);
