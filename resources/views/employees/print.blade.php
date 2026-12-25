@@ -41,7 +41,7 @@
     <title>بيانات الموظف — {{ $employee->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/hrms-print.css') }}?v=20261225p">
+    <link rel="stylesheet" href="{{ asset('assets/css/hrms-print.css') }}?v=20261225q">
 </head>
 <body class="hp-print">
     <div class="hp-toolbar no-print">
@@ -226,8 +226,11 @@
         </section>
 
         @if($shiftHistories->isNotEmpty())
-        <section class="hp-sec">
-            <h4>تاريخ تغيير الورديات</h4>
+        <details class="hp-sec hp-collapse">
+            <summary>
+                <span>تاريخ تغيير الورديات</span>
+                <span class="hp-count">{{ $shiftHistories->count() }} سجل</span>
+            </summary>
             <table class="hp-table">
                 <thead>
                     <tr>
@@ -250,7 +253,7 @@
                     @endforeach
                 </tbody>
             </table>
-        </section>
+        </details>
         @endif
 
         @if($employee->documents->isNotEmpty())

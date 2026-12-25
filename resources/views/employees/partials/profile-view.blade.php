@@ -162,6 +162,36 @@
     background: linear-gradient(135deg, #0b1c33, #163a6b);
 }
 .emp-sec h2 i { color: #f5d78a; margin-inline-end: 8px; }
+.emp-collapse > summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 16px;
+    font-size: .95rem;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(135deg, #0b1c33, #163a6b);
+    user-select: none;
+}
+.emp-collapse > summary::-webkit-details-marker { display: none; }
+.emp-collapse > summary > i:first-child { color: #f5d78a; }
+.emp-collapse > summary .emp-chevron {
+    margin-inline-start: auto;
+    color: #f5d78a;
+    font-size: 12px;
+    transition: transform .18s ease;
+}
+.emp-collapse[open] > summary .emp-chevron { transform: rotate(-90deg); }
+.emp-collapse .emp-count {
+    background: rgba(245, 215, 138, .18);
+    color: #f5d78a;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+}
 .emp-grid { display: grid; grid-template-columns: 1fr 1fr; }
 .emp-item { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; border-inline-end: 1px solid #f1f5f9; }
 .emp-item small { display: block; color: #64748b; font-size: 11px; font-weight: 800; margin-bottom: 3px; }
@@ -555,8 +585,12 @@
             </div>
 
             @if($shiftHistories->isNotEmpty())
-            <div class="emp-sec">
-                <h2><i class="fas fa-history"></i> تاريخ تغيير الورديات</h2>
+            <details class="emp-sec emp-collapse">
+                <summary>
+                    <i class="fas fa-history"></i> تاريخ تغيير الورديات
+                    <span class="emp-count">{{ $shiftHistories->count() }}</span>
+                    <i class="fas fa-chevron-left emp-chevron"></i>
+                </summary>
                 <div class="table-responsive">
                     <table class="table emp-table mb-0 text-center">
                         <thead>
@@ -585,7 +619,7 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </details>
             @endif
 
             <div class="emp-sec">
