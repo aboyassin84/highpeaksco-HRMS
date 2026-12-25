@@ -3,21 +3,14 @@
 @section('content')
 <div class="container py-4">
     <div class="card shadow-sm border-0">
-        <div class="card-header bg-dark text-white py-3 position-relative">
-            <!-- زر اليمين -->
-            <a href="{{ route('employees.salary-report') }}" class="btn btn-primary position-absolute"
-               style="right: 15px; top: 50%; transform: translateY(-50%);">
-             📊 تقرير بيانات الموظفين
+        <div class="card-header hrms-page-head text-white py-3">
+            <a href="{{ route('employees.salary-report') }}" class="btn btn-primary">
+                <i class="fas fa-chart-column ms-1"></i> تقرير بيانات الموظفين
             </a>
-        
-            <!-- زر اليسار -->
-            <a href="{{ route('census-cards.report') }}" class="btn btn-primary position-absolute"
-               style="left: 15px; top: 50%; transform: translateY(-50%);">
-                📊 تقرير بطاقات الحصر
+            <h4 class="mb-0 text-center">إدارة الموظفين</h4>
+            <a href="{{ route('census-cards.report') }}" class="btn btn-primary">
+                <i class="fas fa-id-card ms-1"></i> تقرير بطاقات الحصر
             </a>
-        
-            <!-- العنوان في المنتصف -->
-            <h4 class="mb-0 text-center">📋 إدارة الموظفين</h4>
         </div>
 
         <div class="card-body p-4" id="container">
@@ -89,95 +82,80 @@
                 </div>
             @endif
 
-            <!-- قسم الإحصائيات -->
-            <div class="row mb-4" id="statsSection">
-                <div class="col-md-3">
-                    <div class="card stats-card bg-primary text-white">
-                        <div class="card-body text-center">
-                            <h6 class="card-title">👥 إجمالي الموظفين</h6>
-                            <h3 class="mb-0" id="totalEmployees">0</h3>
-                            <small>جميع الموظفين</small>
-                        </div>
+            <div class="hrms-stats" id="statsSection">
+                <article class="hrms-stat is-total">
+                    <span class="hrms-stat-icon"><i class="fas fa-users"></i></span>
+                    <div>
+                        <span class="hrms-stat-label">إجمالي الموظفين</span>
+                        <strong class="hrms-stat-value" id="totalEmployees">0</strong>
+                        <span class="hrms-stat-hint">جميع الموظفين</span>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card stats-card bg-success text-white">
-                        <div class="card-body text-center">
-                            <h6 class="card-title">👤 الموظفين العاديين</h6>
-                            <h3 class="mb-0" id="normalEmployees">0</h3>
-                            <small>نوع: Normal</small>
-                        </div>
+                </article>
+                <article class="hrms-stat is-success">
+                    <span class="hrms-stat-icon"><i class="fas fa-user"></i></span>
+                    <div>
+                        <span class="hrms-stat-label">الموظفون العاديون</span>
+                        <strong class="hrms-stat-value" id="normalEmployees">0</strong>
+                        <span class="hrms-stat-hint">نوع Normal</span>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card stats-card bg-warning text-dark">
-                        <div class="card-body text-center">
-                            <h6 class="card-title">⭐ الموظفين VIP</h6>
-                            <h3 class="mb-0" id="vipEmployees">0</h3>
-                            <small>نوع: VIP</small>
-                        </div>
+                </article>
+                <article class="hrms-stat is-gold">
+                    <span class="hrms-stat-icon"><i class="fas fa-star"></i></span>
+                    <div>
+                        <span class="hrms-stat-label">الموظفون VIP</span>
+                        <strong class="hrms-stat-value" id="vipEmployees">0</strong>
+                        <span class="hrms-stat-hint">نوع VIP</span>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card stats-card bg-warning text-dark">
-                        <div class="card-body text-center">
-                            <h6 class="card-title">⭐ الموظفين المُستثنين</h6>
-                            <h3 class="mb-0" id="excludedEmployees">0</h3>
-                            <small>نوع: مُستثنى</small>
-                        </div>
+                </article>
+                <article class="hrms-stat is-gold">
+                    <span class="hrms-stat-icon"><i class="fas fa-user-shield"></i></span>
+                    <div>
+                        <span class="hrms-stat-label">الموظفون المستثنون</span>
+                        <strong class="hrms-stat-value" id="excludedEmployees">0</strong>
+                        <span class="hrms-stat-hint">نوع مستثنى</span>
                     </div>
-                </div>
+                </article>
             </div>
 
-            <!-- الفلاتر -->
-            <div class="d-flex justify-content-between flex-wrap gap-2 mb-4">
-                @can('إضافة')
-                    <a href="{{ route('employees.create') }}" class="btn btn-primary">
-                        ➕ إضافة موظف جديد
-                    </a>
-                @endcan
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <!-- فلتر القوى التشغيلية -->
-                    <form method="GET" action="{{ route('employees.index') }}" class="d-inline" id="departmentFilterForm">
+            <div class="hrms-filterbar">
+                <div class="hrms-filter-fields">
+                    <form method="GET" action="{{ route('employees.index') }}" id="departmentFilterForm">
                         @if(request()->has('project_filter'))
                             <input type="hidden" name="project_filter" value="{{ request('project_filter') }}">
                         @endif
                         @if(request()->has('status_filter'))
                             <input type="hidden" name="status_filter" value="{{ request('status_filter') }}">
                         @endif
-                        <select name="department_filter" class="form-select" id="departmentFilter" 
-                                style="width: 220px;">
+                        <select name="department_filter" class="form-select" id="departmentFilter">
                             <option value="all" {{ $departmentFilter == 'all' ? 'selected' : '' }}>جميع الأقسام</option>
                             <option value="operational" {{ $departmentFilter == 'operational' ? 'selected' : '' }}>القوى التشغيلية فقط</option>
                             <option value="non_operational" {{ $departmentFilter == 'non_operational' ? 'selected' : '' }}>غير القوى التشغيلية</option>
                         </select>
                     </form>
-                    
-                    <!-- فلتر المشروع -->
-                    <select id="projectFilter" class="form-select" style="width: 380px;">
+                    <select id="projectFilter" class="form-select">
                         <option value="all">كل المشاريع</option>
                         @foreach($projects as $project)
                             <option value="{{ $project->id }}">{{ $project->name }}</option>
                         @endforeach
                     </select>
-                    
-                    <!-- فلتر الحالة -->
-                    <select id="statusFilter" class="form-select" style="width: 180px;">
+                    <select id="statusFilter" class="form-select">
                         <option value="active">موظف نشط</option>
                         <option value="inactive">موظف غير نشط</option>
                         <option value="all">الكل</option>
                     </select>
-                    
-                    <!-- زر مسح الفلتر -->
-                    <button onclick="clearAllFilters()" class="btn btn-outline-warning btn-sm" 
-                            title="مسح جميع الفلاتر">
-                        <i class="fa fa-refresh"></i>
+                </div>
+                <div class="hrms-filter-actions">
+                    <button type="button" onclick="clearAllFilters()" class="btn btn-outline-warning" title="مسح جميع الفلاتر">
+                        <i class="fa fa-rotate-left"></i>
                     </button>
-                    
                     <a href="{{ route('employees.project-report') }}" class="btn btn-secondary">
-                        🖨️ طباعة التقرير
+                        <i class="fas fa-print ms-1"></i> طباعة التقرير
                     </a>
-                    
+                    @can('إضافة')
+                        <a href="{{ route('employees.create') }}" class="btn btn-primary">
+                            <i class="fas fa-user-plus ms-1"></i> إضافة موظف
+                        </a>
+                    @endcan
                 </div>
             </div>
 
@@ -538,76 +516,9 @@
 </script>
 
 <style>
-    /* تنسيق بطاقات الإحصائيات */
-    .stats-card {
-        border: none;
-        border-radius: 10px;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        transition: transform 0.3s ease;
-    }
-
-    .stats-card:hover {
-        transform: translateY(-5px);
-    }
-
-    .stats-card .card-body {
-        padding: .4rem .2rem;
-    }
-
-    .stats-card h2 {
-        font-weight: bold;
-        margin: 0.2rem 0;
-    }
-
-    .stats-card small {
-        opacity: 0.9;
-    }
-
-    /* تخصيص مظهر الفلاتر */
-    .form-select {
-        border: 1px solid #ced4da;
-        border-radius: 0.375rem;
-        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-    }
-
-    .form-select:focus {
-        border-color: #86b7fe;
-        outline: 0;
-        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-    }
-
-    /* تنسيق الفلاتر النشطة */
     .form-select.filter-active {
-        border-width: 2px;
-        font-weight: 600;
-    }
-
-    #projectFilter.filter-active {
-        border-color: #198754;
-        background-color: rgba(25, 135, 84, 0.05);
-    }
-
-    #statusFilter.filter-active {
-        border-color: #ffc107;
-        background-color: rgba(255, 193, 7, 0.05);
-    }
-
-    #departmentFilter.filter-active {
-        border-color: #dc3545;
-        background-color: rgba(220, 53, 69, 0.05);
-    }
-
-    /* زر مسح الفلتر */
-    .btn-outline-warning:hover {
-        background-color: #ffc107;
-        border-color: #ffc107;
-        color: black;
-    }
-
-    /* تحسين مظهر الأزرار الصغيرة */
-    .btn-sm {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.875rem;
+        border-color: #c9a24b !important;
+        box-shadow: 0 0 0 3px rgba(201, 162, 75, 0.16);
     }
 
     .employee-thumb {

@@ -836,7 +836,25 @@ $(document).ready(function () {
         });
     }
 
+    function hrmsEnhanceChrome() {
+        $('#statsSection').addClass('hrms-stats');
+        $('.row').has('> [class*="col"] > .stats-card, > [class*="col"] > .stat-card').addClass('hrms-stats');
+
+        $('.card-body').each(function () {
+            const $body = $(this);
+            $body.children('.d-flex').each(function () {
+                const $row = $(this);
+                if ($row.hasClass('hrms-filterbar')) return;
+                if ($row.closest('.modal, .dataTables_wrapper').length) return;
+                if ($row.find('> select, select.form-select, select.form-select-sm').length === 0) return;
+                $row.addClass('hrms-filterbar');
+            });
+            $body.find('> .card, > .row .card').has('form select').addClass('hrms-filter-panel');
+        });
+    }
+
     hrmsEnhanceSelects(document);
+    hrmsEnhanceChrome();
 
     $(document).on('shown.bs.modal', function (e) {
         hrmsEnhanceSelects(e.target);

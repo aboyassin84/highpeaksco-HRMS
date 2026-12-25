@@ -454,3 +454,386 @@ select.form-control {
     background: #eef4ff;
     color: #0a2f52;
 }
+
+/* ===== Page heads ===== */
+.card-header.bg-dark,
+.card-header.bg-primary {
+    padding: 14px 18px !important;
+    background: linear-gradient(180deg, #0b1c33 0%, #0a2f52 100%) !important;
+    color: #f8e7b8 !important;
+    border: 0 !important;
+    border-bottom: 3px solid #c9a24b !important;
+}
+.card-header.bg-dark > h4,
+.card-header.bg-dark > h5,
+.card-header.bg-primary > h4,
+.card-header.bg-primary > h5 {
+    margin: 0 !important;
+    color: #fff !important;
+    font-weight: 800;
+    font-size: 1.15rem;
+}
+.hrms-page-head {
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px !important;
+    background: linear-gradient(180deg, #0b1c33 0%, #0a2f52 100%) !important;
+    color: #f8e7b8 !important;
+    border: 0 !important;
+    border-bottom: 3px solid #c9a24b !important;
+}
+.hrms-page-head > h4,
+.hrms-page-head > h5 {
+    grid-column: 2;
+    margin: 0 !important;
+    text-align: center;
+    color: #fff !important;
+    font-weight: 800;
+}
+.hrms-page-head > a:first-of-type,
+.hrms-page-head-actions:first-child {
+    grid-column: 1;
+    justify-self: start;
+}
+.hrms-page-head > a:last-of-type,
+.hrms-page-head-actions:last-child {
+    grid-column: 3;
+    justify-self: end;
+}
+.card-header.bg-dark .btn,
+.card-header.bg-primary .btn,
+.hrms-page-head .btn {
+    border: 1px solid rgba(245, 215, 138, 0.45) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #f5d78a !important;
+    border-radius: 999px !important;
+    font-weight: 800 !important;
+    padding: 8px 14px !important;
+    box-shadow: none !important;
+}
+.card-header.bg-dark .btn:hover,
+.card-header.bg-primary .btn:hover,
+.hrms-page-head .btn:hover {
+    background: rgba(245, 215, 138, 0.18) !important;
+    color: #fff !important;
+}
+
+/* ===== Stats / totals ===== */
+#statsSection,
+.hrms-stats,
+.row:has(> [class*="col"] > .stats-card),
+.row:has(> [class*="col"] > .stat-card) {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px !important;
+    --bs-gutter-x: 0;
+}
+#statsSection > [class*="col-"],
+.hrms-stats > [class*="col-"],
+.row:has(> [class*="col"] > .stats-card) > [class*="col-"],
+.row:has(> [class*="col"] > .stat-card) > [class*="col-"] {
+    width: auto !important;
+    max-width: none !important;
+    flex: none !important;
+    padding: 0 !important;
+}
+
+.stats-card,
+.stat-card,
+#statsSection .card,
+.hrms-stat {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid #e4ecf5 !important;
+    border-radius: 18px !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f7fafc 100%) !important;
+    color: #0a2f52 !important;
+    box-shadow: 0 10px 24px rgba(10, 47, 82, 0.08) !important;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+.stats-card:hover,
+.stat-card:hover,
+.hrms-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 28px rgba(10, 47, 82, 0.12) !important;
+}
+.stats-card.bg-primary,
+.stats-card.bg-success,
+.stats-card.bg-warning,
+.stats-card.bg-info,
+.stats-card.bg-danger,
+.stats-card.bg-secondary,
+.stat-card.bg-primary,
+.stat-card.bg-success,
+.stat-card.bg-warning,
+.stat-card.bg-info,
+.stat-card.bg-danger,
+.stat-card.text-white,
+.stats-card.text-white,
+.stats-card.text-dark {
+    background: linear-gradient(180deg, #ffffff 0%, #f7fafc 100%) !important;
+    color: #0a2f52 !important;
+}
+.stats-card::before,
+.stat-card::before,
+.hrms-stat::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: linear-gradient(180deg, #0a2f52, #c9a24b);
+}
+.stats-card.bg-primary::before,
+.hrms-stat.is-total::before { background: linear-gradient(180deg, #0a2f52, #1d4e89); }
+.stats-card.bg-success::before,
+.hrms-stat.is-success::before { background: linear-gradient(180deg, #0f766e, #14b8a6); }
+.stats-card.bg-warning::before,
+.hrms-stat.is-gold::before { background: linear-gradient(180deg, #c9a24b, #f5d78a); }
+.stats-card.bg-info::before,
+.hrms-stat.is-info::before { background: linear-gradient(180deg, #0369a1, #38bdf8); }
+.stats-card.bg-danger::before,
+.hrms-stat.is-danger::before { background: linear-gradient(180deg, #991b1b, #ef4444); }
+
+.stats-card .card-body,
+.stat-card .card-body,
+.hrms-stat {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px 16px 16px !important;
+    text-align: start !important;
+}
+.hrms-stat {
+    min-height: 92px;
+    padding: 16px 18px !important;
+}
+.stats-card .card-title,
+.stats-card h6,
+.stat-card .card-title,
+.stat-card h6,
+.stat-label,
+.hrms-stat-label {
+    display: block;
+    margin: 0 0 4px !important;
+    color: #64748b !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    letter-spacing: .02em;
+}
+.stats-card h3,
+.stats-card h2,
+.stat-card h3,
+.stat-card .number,
+.stat-value,
+.hrms-stat-value {
+    display: block;
+    margin: 0 !important;
+    color: #0a2f52 !important;
+    font-size: 1.7rem !important;
+    font-weight: 800 !important;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+.stats-card small,
+.stat-card small,
+.hrms-stat-hint {
+    display: block;
+    margin-top: 4px;
+    color: #94a3b8 !important;
+    font-size: 11px !important;
+    font-weight: 700;
+    opacity: 1 !important;
+}
+.hrms-stat-icon {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: rgba(10, 47, 82, 0.08);
+    color: #0a2f52;
+    font-size: 1.1rem;
+}
+.hrms-stat.is-gold .hrms-stat-icon { background: rgba(201, 162, 75, 0.16); color: #9a7420; }
+.hrms-stat.is-success .hrms-stat-icon { background: rgba(15, 118, 110, 0.12); color: #0f766e; }
+.hrms-stat.is-danger .hrms-stat-icon { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+
+@media (max-width: 1199px) {
+    #statsSection,
+    .hrms-stats,
+    .row:has(> [class*="col"] > .stats-card),
+    .row:has(> [class*="col"] > .stat-card) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 576px) {
+    #statsSection,
+    .hrms-stats,
+    .row:has(> [class*="col"] > .stats-card),
+    .row:has(> [class*="col"] > .stat-card) {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===== Filter bars ===== */
+.hrms-filterbar,
+.card-body > .d-flex:has(select):not(.modal *),
+.card-body > form.d-flex:has(select) {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px 14px;
+    margin-bottom: 16px !important;
+    padding: 14px 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+    border: 1px solid #d6deea;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(10, 47, 82, 0.06);
+}
+.hrms-filter-fields,
+.hrms-filterbar > .d-flex,
+.card-body > .d-flex:has(select) > .d-flex {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    flex-wrap: nowrap !important;
+}
+.hrms-filter-fields .form-select,
+.hrms-filter-fields .select2-container,
+.hrms-filterbar .form-select,
+.card-body > .d-flex:has(select) .form-select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+}
+.hrms-filter-fields form,
+.hrms-filterbar form.d-inline {
+    display: block;
+    margin: 0;
+}
+.hrms-filter-actions,
+.hrms-filterbar > .btn,
+.hrms-filterbar > a.btn {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+.hrms-filter-actions .btn,
+.hrms-filterbar .btn {
+    border-radius: 999px !important;
+    font-weight: 800 !important;
+    padding: 8px 14px !important;
+}
+.hrms-filter-actions .btn-primary,
+.hrms-filterbar > a.btn-primary {
+    background: linear-gradient(180deg, #0a2f52, #163a6b) !important;
+    border: 0 !important;
+    color: #f5d78a !important;
+}
+.hrms-filter-actions .btn-secondary {
+    background: linear-gradient(180deg, #475569, #334155) !important;
+    border: 0 !important;
+    color: #fff !important;
+}
+.hrms-filter-actions .btn-outline-warning,
+.hrms-filterbar .btn-outline-warning {
+    border-color: #c9a24b !important;
+    color: #8a6a1f !important;
+    background: #fff !important;
+}
+
+.hrms-filter-panel,
+.card-body > .card:has(form select),
+.card-body > .row .card:has(form select) {
+    border: 1px solid #d6deea !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(10, 47, 82, 0.05);
+    margin-bottom: 16px;
+}
+.hrms-filter-panel > .card-header,
+.card-body > .card:has(form select) > .card-header,
+.card-body > .row .card:has(form select) > .card-header {
+    display: flex !important;
+    grid-template-columns: none;
+    justify-content: flex-start;
+    padding: 10px 16px !important;
+    background: linear-gradient(180deg, #0b1c33, #0a2f52) !important;
+    color: #f5d78a !important;
+    border-bottom: 2px solid #c9a24b !important;
+}
+.hrms-filter-panel > .card-header h6,
+.card-body > .card:has(form select) > .card-header h6,
+.card-body > .row .card:has(form select) > .card-header h6 {
+    margin: 0;
+    color: #f8e7b8 !important;
+    font-weight: 800;
+}
+.hrms-filter-panel > .card-body,
+.card-body > .card:has(form select) > .card-body,
+.card-body > .row .card:has(form select) > .card-body {
+    background: linear-gradient(180deg, #fff, #f7fafc);
+    padding: 16px !important;
+}
+.hrms-filter-panel .form-label,
+.card-body > .card:has(form select) .form-label,
+.card-body > .row .card:has(form select) .form-label {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+.hrms-filter-panel form .btn-primary,
+.card-body > .card:has(form select) form .btn-primary,
+.card-body > .row .card:has(form select) form .btn-primary {
+    background: linear-gradient(180deg, #0a2f52, #163a6b) !important;
+    border: 0 !important;
+    color: #f5d78a !important;
+    border-radius: 12px !important;
+    font-weight: 800;
+}
+
+@media (max-width: 768px) {
+    .hrms-page-head {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+    }
+    .hrms-page-head > a,
+    .hrms-page-head-actions {
+        grid-column: 1 !important;
+        justify-self: stretch !important;
+        width: 100%;
+    }
+    .hrms-filterbar,
+    .card-body > .d-flex:has(select) {
+        grid-template-columns: 1fr;
+    }
+    .hrms-filter-actions {
+        justify-content: stretch;
+    }
+    .hrms-filter-actions .btn,
+    .hrms-filterbar .btn {
+        flex: 1;
+        justify-content: center;
+    }
+}
+
+@media print {
+    .hrms-filterbar,
+    .hrms-filter-panel {
+        box-shadow: none !important;
+    }
+}
