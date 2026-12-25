@@ -33,15 +33,10 @@ class PermissionController extends Controller
             ));
         }
         $usedNames = HrmsPermission::usedNames();
-        $extraPermissions = $permissions->reject(fn ($perm) => in_array($perm->name, $usedNames, true))->values();
-        if (auth()->user()->role !== 'admin') {
-            $adminOnlyNames = HrmsPermission::adminOnlyPermissionNames();
-            $extraPermissions = $extraPermissions->reject(function ($perm) use ($adminOnlyNames) {
-                return in_array($perm->name, $adminOnlyNames, true)
-                    || $perm->name === 'إضافة مستخدم'
-                    || str_starts_with($perm->name, 'إضافة مستخدم|');
-            })->values();
-        }
+        $hiddenExtras = HrmsPermission::extraHiddenNames();
+        $extraPermissions = $permissions
+            ->reject(fn ($perm) => in_array($perm->name, $hiddenExtras, true))
+            ->values();
 
         return view('permissions', compact('permissions', 'users', 'screenGroups', 'extraPermissions'));
     }
@@ -127,7 +122,10 @@ class PermissionController extends Controller
         ]);
 
         $submittedPermissions = array_map('intval', array_unique($request->permissions ?? []));
-        $adminOnlyIds = Permission::whereIn('name', HrmsPermission::adminOnlyPermissionNames())
+        $adminOnlyIds = Permission::whereIn('name', array_merge(
+                HrmsPermission::adminOnlyPermissionNames(),
+                ['إضافة مستخدم']
+            ))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();

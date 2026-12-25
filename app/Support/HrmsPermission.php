@@ -77,6 +77,70 @@ class HrmsPermission
                 }
             }
         }
+
+        self::absorbLegacyScreenPermissions();
+    }
+
+    /**
+     * Remove leftover page-name rows (e.g. إضافة مستخدم) after the matrix
+     * moved them to an action name like إضافة مستخدم|إضافة.
+     */
+    public static function absorbLegacyScreenPermissions(): void
+    {
+        foreach (self::catalog() as $group) {
+            foreach ($group['pages'] ?? [] as $page) {
+                $actions = $page['actions'] ?? [];
+                if (in_array('view', $actions, true)) {
+                    continue;
+                }
+
+                $legacy = Permission::where('name', $page['name'])->first();
+                if (!$legacy) {
+                    continue;
+                }
+
+                $officialNames = [];
+                foreach ($actions as $action) {
+                    $officialNames[] = self::actionPermissionName($page['name'], $action);
+                }
+                $officialIds = Permission::whereIn('name', $officialNames)->pluck('id')->all();
+                if ($officialIds) {
+                    foreach ($legacy->users()->allRelatedIds() as $userId) {
+                        $user = \App\Models\User::find($userId);
+                        if ($user) {
+                            $user->permissions()->syncWithoutDetaching($officialIds);
+                        }
+                    }
+                }
+
+                $legacy->users()->detach();
+                $legacy->delete();
+            }
+        }
+    }
+
+    public static function catalogScreenNames(): array
+    {
+        $names = [];
+        foreach (self::catalog() as $group) {
+            foreach ($group['pages'] ?? [] as $page) {
+                $names[] = $page['name'];
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    public static function extraHiddenNames(): array
+    {
+        $names = array_merge(self::usedNames(), self::adminOnlyPermissionNames(), self::catalogScreenNames());
+        foreach (self::catalogScreenNames() as $screen) {
+            foreach (self::ACTIONS as $action => $label) {
+                $names[] = self::actionPermissionName($screen, $action);
+            }
+        }
+
+        return array_values(array_unique($names));
     }
 
     public static function usedNames(): array
