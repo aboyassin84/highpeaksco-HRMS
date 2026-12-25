@@ -156,6 +156,12 @@
                             <i class="fas fa-folder-open me-2" style="color:#fb7185;"></i> تقرير نواقص ملفات الموظفين
                         </a></li>
                     @endcan
+
+                    @can('تقرير التزام الموظف')
+                        <li><a class="dropdown-item {{ Route::is('employees.commitment-report') ? 'active' : '' }}" href="{{ route('employees.commitment-report') }}">
+                            <i class="fas fa-user-check me-2" style="color:#34d399;"></i> تقرير التزام الموظف
+                        </a></li>
+                    @endcan
                 </ul>
             </li>
         @endcan

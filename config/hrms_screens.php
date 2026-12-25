@@ -34,6 +34,7 @@ return [
                 ['name' => 'إدارة العهد', 'icon' => 'fa-handshake', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['custody.*']],
                 ['name' => 'مهمة بالخارج', 'icon' => 'fa-plane-departure', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['mission-days.*']],
                 ['name' => 'تقرير النواقص', 'icon' => 'fa-folder-open', 'actions' => ['view', 'print', 'export'], 'routes' => ['employees.missing-data-report']],
+                ['name' => 'تقرير التزام الموظف', 'icon' => 'fa-user-check', 'actions' => ['view', 'print', 'export'], 'routes' => ['employees.commitment-report', 'employees.commitment-employees']],
             ],
         ],
         [

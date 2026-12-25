@@ -21,6 +21,7 @@ use App\Http\Controllers\OrgChartController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeDossierController;
+use App\Http\Controllers\EmployeeCommitmentController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\ReportController;
@@ -236,6 +237,8 @@ Route::post('/documents/{id}/delete', [EmployeeController::class, 'destroyDocume
 // =============================================
 Route::get('/employees/missing-data-report', [EmployeeController::class, 'missingDataReport'])
     ->name('employees.missing-data-report');
+    Route::get('/employees/commitment-report/employees', [EmployeeCommitmentController::class, 'employees'])->name('employees.commitment-employees');
+    Route::get('/employees/commitment-report', [EmployeeCommitmentController::class, 'index'])->name('employees.commitment-report');
 
     Route::match(['get', 'post'], '/employees/datatable', [EmployeeController::class, 'datatable'])->name('employees.datatable');
     Route::get('/employee-dossier', [EmployeeDossierController::class, 'index'])->name('employee-dossier.index');

@@ -1,0 +1,392 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Attendance;
+use App\Models\Employee;
+use App\Models\EmployeeBonus;
+use App\Models\EmployeeHistory;
+use App\Models\EmployeePenalty;
+use App\Models\Holiday;
+use App\Models\LeaveRequest;
+use App\Models\Project;
+use App\Support\HrmsPermission;
+use Carbon\Carbon;
+use Carbon\CarbonPeriod;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
+
+class EmployeeCommitmentController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+        HrmsPermission::ensureActionPermissions();
+        HrmsPermission::grantCatalogToAdmins();
+        abort_unless($user && $user->can('تقرير التزام الموظف'), 403);
+
+        $projectIds = $user->projects()->pluck('project_id')->map(fn ($id) => (int) $id)->all();
+        $projects = Project::whereIn('id', $projectIds ?: [0])->orderBy('name')->get(['id', 'name']);
+
+        $projectId = (int) $request->query('project_id', 0);
+        if ($projectId && !in_array($projectId, $projectIds, true)) {
+            $projectId = 0;
+        }
+
+        $employeeId = (int) $request->query('employee_id', 0);
+        $from = $this->parseDate($request->query('from')) ?: now()->startOfMonth()->toDateString();
+        $to = $this->parseDate($request->query('to')) ?: now()->toDateString();
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        $projectEmployees = collect();
+        if ($projectId) {
+            $projectEmployees = Employee::where('project_id', $projectId)
+                ->orderByDesc('is_active')
+                ->orderBy('name')
+                ->get(['id', 'name', 'job_number', 'is_active']);
+        }
+
+        $report = null;
+        if ($employeeId) {
+            $employee = Employee::with(['project', 'department', 'shift', 'documents', 'createdBy', 'updatedBy'])
+                ->find($employeeId);
+            if ($employee && in_array((int) $employee->project_id, $projectIds, true)) {
+                if (!$projectId) {
+                    $projectId = (int) $employee->project_id;
+                    $projectEmployees = Employee::where('project_id', $projectId)
+                        ->orderByDesc('is_active')
+                        ->orderBy('name')
+                        ->get(['id', 'name', 'job_number', 'is_active']);
+                }
+                $report = $this->buildReport($employee, $from, $to, $user);
+            }
+        }
+
+        return view('employees.commitment-report', compact(
+            'projects',
+            'projectId',
+            'projectEmployees',
+            'employeeId',
+            'from',
+            'to',
+            'report'
+        ));
+    }
+
+    public function employees(Request $request)
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->can('تقرير التزام الموظف'), 403);
+
+        $projectIds = $user->projects()->pluck('project_id')->map(fn ($id) => (int) $id)->all();
+        $projectId = (int) $request->query('project_id', 0);
+        abort_unless($projectId && in_array($projectId, $projectIds, true), 403);
+
+        $rows = Employee::where('project_id', $projectId)
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'job_number', 'is_active']);
+
+        return response()->json(
+            $rows->map(fn ($row) => [
+                'id' => $row->id,
+                'name' => $row->name,
+                'job_number' => (string) ($row->job_number ?: $row->id),
+                'is_active' => (bool) $row->is_active,
+                'text' => $row->name.' — '.($row->job_number ?: $row->id).($row->is_active ? '' : ' (منتهي)'),
+            ])->values()
+        );
+    }
+
+    private function parseDate($value): ?string
+    {
+        if (!$value) {
+            return null;
+        }
+        try {
+            return Carbon::parse($value)->toDateString();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    private function buildReport(Employee $employee, string $from, string $to, $user): array
+    {
+        $fromDate = Carbon::parse($from)->startOfDay();
+        $toDate = Carbon::parse($to)->endOfDay();
+        $days = $fromDate->diffInDays($toDate) + 1;
+
+        $attendances = Attendance::where('employee_id', $employee->id)
+            ->whereBetween('date', [$from, $to])
+            ->orderBy('date')
+            ->get();
+
+        $statusCounts = [
+            'present' => 0,
+            'late' => 0,
+            'early_leave' => 0,
+            'absent' => 0,
+            'leave' => 0,
+            'sick_leave' => 0,
+            'unpaid_leave' => 0,
+            'on_mission' => 0,
+        ];
+        foreach ($attendances as $row) {
+            $key = $row->status ?: 'absent';
+            if (!array_key_exists($key, $statusCounts)) {
+                $statusCounts[$key] = 0;
+            }
+            $statusCounts[$key]++;
+        }
+
+        $lateMinutes = (int) $attendances->sum('late_minutes');
+        $overtimeMinutes = (int) $attendances->sum('overtime_minutes');
+        $noFingerprint = $attendances->filter(function ($att) {
+            return in_array($att->status, ['present', 'late', 'early_leave'], true)
+                && (empty($att->check_in) || empty($att->check_out));
+        })->count();
+
+        $workDays = $statusCounts['present'] + $statusCounts['late'] + $statusCounts['early_leave'];
+        $expected = $workDays + $statusCounts['absent'];
+        $commitmentPct = $expected > 0 ? round(($workDays / $expected) * 100, 1) : null;
+        $score = $commitmentPct;
+        if ($score !== null) {
+            $score = max(0, min(100, round(
+                $score - ($statusCounts['late'] * 1.2) - ($statusCounts['early_leave'] * 0.8) - ($noFingerprint * 0.4),
+                1
+            )));
+        }
+
+        $grade = $this->grade($score, $statusCounts['absent']);
+
+        $leaves = LeaveRequest::where('employee_id', $employee->id)
+            ->where('status', 'approved')
+            ->where(function ($q) use ($from, $to) {
+                $q->whereBetween('start_date', [$from, $to])
+                    ->orWhereBetween('end_date', [$from, $to])
+                    ->orWhere(function ($inner) use ($from, $to) {
+                        $inner->where('start_date', '<=', $from)->where('end_date', '>=', $to);
+                    });
+            })
+            ->orderByDesc('start_date')
+            ->get();
+
+        $leaveDaysInRange = 0;
+        foreach ($leaves as $leave) {
+            $start = Carbon::parse($leave->start_date)->max($fromDate);
+            $end = Carbon::parse($leave->end_date)->min($toDate);
+            if ($end->gte($start)) {
+                $leaveDaysInRange += $start->diffInDays($end) + 1;
+            }
+        }
+
+        $holidays = Holiday::whereBetween('date', [$from, $to])->orderBy('date')->get();
+
+        $hideSalary = $employee->hide_salary == 1 && !$user->can('show_hidden_salary');
+        $canSeeSalary = $user->can('عرض المرتبات') && !$hideSalary;
+
+        $salaryChanges = collect();
+        $jobChanges = collect();
+        if (Schema::hasTable('employee_histories')) {
+            $history = EmployeeHistory::with('changer')
+                ->where('employee_id', $employee->id)
+                ->orderByDesc('change_date')
+                ->orderByDesc('id')
+                ->get();
+            $salaryChanges = $history->where('change_type', 'salary_change')->values();
+            $jobChanges = $history->filter(function ($row) use ($from, $to) {
+                $date = optional($row->change_date)->toDateString();
+                return $date && $date >= $from && $date <= $to;
+            })->values();
+        }
+
+        $penalties = collect();
+        $bonuses = collect();
+        if (Schema::hasTable('employee_penalties') && Schema::hasColumn('employee_penalties', 'applied_date')) {
+            $penalties = EmployeePenalty::with('penalty')
+                ->where('employee_id', $employee->id)
+                ->whereBetween('applied_date', [$from, $to])
+                ->orderByDesc('applied_date')
+                ->get();
+        }
+        if (Schema::hasTable('employee_bonuses') && Schema::hasColumn('employee_bonuses', 'applied_date')) {
+            $bonuses = EmployeeBonus::where('employee_id', $employee->id)
+                ->whereBetween('applied_date', [$from, $to])
+                ->orderByDesc('applied_date')
+                ->get();
+        }
+
+        $gaps = $this->missingProfile($employee);
+
+        $hireDate = $employee->hire_date ? Carbon::parse($employee->hire_date) : null;
+        $serviceText = '—';
+        if ($hireDate) {
+            $end = !$employee->is_active && $employee->work_end_date
+                ? Carbon::parse($employee->work_end_date)
+                : now();
+            $diff = $hireDate->diff($end);
+            $parts = [];
+            if ($diff->y) $parts[] = $diff->y.' سنة';
+            if ($diff->m) $parts[] = $diff->m.' شهر';
+            if (!$parts) $parts[] = 'أقل من شهر';
+            $serviceText = implode(' و ', $parts);
+        }
+
+        $censusIssue = $employee->census_card_issue_date ? Carbon::parse($employee->census_card_issue_date) : null;
+        $censusExpiry = $censusIssue ? $censusIssue->copy()->addYear() : null;
+        $contractEnd = $employee->has_contract && $employee->contract_end_date
+            ? Carbon::parse($employee->contract_end_date)
+            : null;
+
+        $alerts = [];
+        if ($statusCounts['absent'] >= 3) {
+            $alerts[] = ['type' => 'bad', 'text' => 'غياب مرتفع خلال الفترة ('.$statusCounts['absent'].' يوم)'];
+        }
+        if ($statusCounts['late'] >= 5) {
+            $alerts[] = ['type' => 'warn', 'text' => 'تأخير متكرر ('.$statusCounts['late'].' يوم)'];
+        }
+        if ($noFingerprint >= 3) {
+            $alerts[] = ['type' => 'warn', 'text' => 'بصمة ناقصة في '.$noFingerprint.' أيام حضور'];
+        }
+        if ($contractEnd && $contractEnd->lte(now()->addDays(30))) {
+            $alerts[] = ['type' => $contractEnd->isPast() ? 'bad' : 'warn', 'text' => $contractEnd->isPast()
+                ? 'عقد العمل منتهٍ في '.$contractEnd->format('d/m/Y')
+                : 'عقد العمل ينتهي خلال '.$contractEnd->diffInDays(now()).' يوم'];
+        }
+        if ($censusExpiry && !$censusExpiry->isFuture()) {
+            $alerts[] = ['type' => 'bad', 'text' => 'بطاقة الحصر منتهية'];
+        } elseif ($censusExpiry && $censusExpiry->diffInDays(now()) <= 60) {
+            $alerts[] = ['type' => 'warn', 'text' => 'بطاقة الحصر تنتهي قريباً'];
+        }
+        if ($gaps['total'] > 0) {
+            $alerts[] = ['type' => 'warn', 'text' => 'نواقص في الملف: '.$gaps['total'].' بند'];
+        }
+        if (!$employee->is_active) {
+            $alerts[] = ['type' => 'muted', 'text' => 'الموظف منتهي الخدمة'];
+        }
+
+        $photo = $employee->photo
+            ? asset('public/storage/'.ltrim($employee->photo, '/'))
+            : null;
+
+        $statusLabels = [
+            'present' => 'حضور',
+            'late' => 'تأخير',
+            'early_leave' => 'انصراف مبكر',
+            'absent' => 'غياب',
+            'leave' => 'إجازة بمرتب',
+            'sick_leave' => 'إجازة مرضية',
+            'unpaid_leave' => 'إجازة بدون مرتب',
+            'on_mission' => 'مهمة',
+        ];
+
+        $breakdown = [];
+        $maxStatus = max(1, max($statusCounts) ?: 1);
+        foreach ($statusCounts as $key => $count) {
+            $breakdown[] = [
+                'key' => $key,
+                'label' => $statusLabels[$key] ?? $key,
+                'count' => $count,
+                'pct' => round(($count / max(1, $attendances->count())) * 100, 1),
+                'bar' => round(($count / $maxStatus) * 100),
+            ];
+        }
+
+        $period = CarbonPeriod::create($from, $to);
+        $recordedDates = $attendances->pluck('date')->map(fn ($d) => Carbon::parse($d)->toDateString())->flip();
+        $unrecorded = 0;
+        foreach ($period as $day) {
+            if (in_array((int) $day->dayOfWeek, [5, 6], true)) {
+                continue;
+            }
+            if (!$recordedDates->has($day->toDateString())) {
+                $unrecorded++;
+            }
+        }
+
+        return [
+            'employee' => $employee,
+            'photo' => $photo,
+            'from' => $fromDate,
+            'to' => $toDate,
+            'days' => $days,
+            'attendances' => $attendances,
+            'statusCounts' => $statusCounts,
+            'breakdown' => $breakdown,
+            'workDays' => $workDays,
+            'expected' => $expected,
+            'commitmentPct' => $commitmentPct,
+            'score' => $score,
+            'grade' => $grade,
+            'lateMinutes' => $lateMinutes,
+            'overtimeMinutes' => $overtimeMinutes,
+            'noFingerprint' => $noFingerprint,
+            'unrecorded' => $unrecorded,
+            'leaves' => $leaves,
+            'leaveDaysInRange' => $leaveDaysInRange,
+            'holidays' => $holidays,
+            'canSeeSalary' => $canSeeSalary,
+            'hideSalary' => $hideSalary,
+            'salaryChanges' => $salaryChanges,
+            'jobChanges' => $jobChanges,
+            'penalties' => $penalties,
+            'bonuses' => $bonuses,
+            'gaps' => $gaps,
+            'alerts' => $alerts,
+            'serviceText' => $serviceText,
+            'hireDate' => $hireDate,
+            'censusExpiry' => $censusExpiry,
+            'contractEnd' => $contractEnd,
+            'lastAttendance' => $attendances->last(),
+        ];
+    }
+
+    private function grade(?float $score, int $absent): array
+    {
+        if ($score === null) {
+            return ['key' => 'muted', 'label' => 'لا توجد بيانات كافية', 'hint' => 'لم يُسجل حضور كافٍ في الفترة'];
+        }
+        if ($score >= 95 && $absent === 0) {
+            return ['key' => 'excellent', 'label' => 'ملتزم جداً', 'hint' => 'أداء حضور ممتاز خلال الفترة'];
+        }
+        if ($score >= 85) {
+            return ['key' => 'good', 'label' => 'ملتزم', 'hint' => 'مستوى التزام جيد'];
+        }
+        if ($score >= 70) {
+            return ['key' => 'mid', 'label' => 'متوسط', 'hint' => 'يحتاج متابعة بسيطة'];
+        }
+        return ['key' => 'weak', 'label' => 'ضعيف', 'hint' => 'يحتاج متابعة إدارية'];
+    }
+
+    private function missingProfile(Employee $employee): array
+    {
+        $missingFields = [];
+        if (empty($employee->phone)) $missingFields[] = 'رقم الهاتف';
+        if (empty($employee->certificate)) $missingFields[] = 'الشهادة العلمية';
+        if (empty($employee->id_number)) $missingFields[] = 'الرقم الوطني / جواز السفر';
+        if (empty($employee->address)) $missingFields[] = 'العنوان';
+        if (empty($employee->birth_date)) $missingFields[] = 'تاريخ الميلاد';
+        if (empty($employee->nationality)) $missingFields[] = 'الجنسية';
+
+        $requiredDocuments = ['C.V', 'جواز سفر', 'شهادة تخرج', 'بطاقة حصر', 'عقد عمل'];
+        $isLibyan = in_array($employee->nationality, ['ليبيا', 'ليبي', 'Libya'], true);
+        if ($isLibyan) {
+            $requiredDocuments = array_values(array_diff($requiredDocuments, ['بطاقة حصر']));
+        }
+        $existing = $employee->documents->pluck('type')->filter()->all();
+        if (in_array('بطاقة شخصية', $existing, true) || in_array('جواز سفر', $existing, true)) {
+            $requiredDocuments = array_values(array_diff($requiredDocuments, ['جواز سفر', 'بطاقة شخصية']));
+        }
+        $missingDocuments = array_values(array_diff($requiredDocuments, $existing));
+
+        return [
+            'fields' => $missingFields,
+            'documents' => $missingDocuments,
+            'existing' => $existing,
+            'total' => count($missingFields) + count($missingDocuments),
+        ];
+    }
+}

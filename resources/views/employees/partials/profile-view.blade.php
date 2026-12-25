@@ -262,6 +262,11 @@
             <a href="{{ route('employees.print-file', $employee) }}" target="_blank" class="btn btn-dark print-btn">
                 <i class="fas fa-print me-1"></i> طباعة البيانات
             </a>
+            @can('تقرير التزام الموظف')
+                <a href="{{ route('employees.commitment-report', ['project_id' => $employee->project_id, 'employee_id' => $employee->id]) }}" class="btn btn-outline-dark">
+                    <i class="fas fa-user-check me-1"></i> تقرير الالتزام
+                </a>
+            @endcan
             <button type="button" class="btn print-btn print-btn-acknowledgment" onclick="printAcknowledgment()" style="background:#c9a24b;color:#0b1c33;">
                 <i class="fas fa-file-signature me-1"></i> طباعة إقرار
             </button>
