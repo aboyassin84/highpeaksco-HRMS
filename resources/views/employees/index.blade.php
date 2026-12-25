@@ -554,15 +554,9 @@
         font-size: 16px;
     }
 
-    /* تحسين استجابة الجدول */
     @media (max-width: 768px) {
-        .d-flex.flex-wrap {
-            justify-content: center !important;
-        }
-        
-        .form-select {
+        .hrms-filter-fields .select2-container {
             width: 100% !important;
-            margin-bottom: 5px;
         }
     }
     

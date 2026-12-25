@@ -365,14 +365,28 @@ table.dataTable tbody tr:hover,
 }
 
 /* ===== Selects / Select2 ===== */
-select.form-select,
-select.form-control {
+select.form-select:not(.select2-hidden-accessible),
+select.form-control:not(.select2-hidden-accessible) {
     min-height: 42px;
     border-radius: 12px;
     border: 1.5px solid #c9d6e6;
     font-family: 'Cairo', sans-serif;
     font-weight: 700;
     color: #0a2f52;
+}
+select.select2-hidden-accessible {
+    position: absolute !important;
+    left: -10000px !important;
+    width: 1px !important;
+    min-width: 0 !important;
+    max-width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 .select2-container {
     width: 100% !important;
@@ -707,10 +721,11 @@ select.form-control {
     width: 100%;
     flex-wrap: nowrap !important;
 }
-.hrms-filter-fields .form-select,
 .hrms-filter-fields .select2-container,
-.hrms-filterbar .form-select,
-.card-body > .d-flex:has(select) .form-select {
+.hrms-filterbar .select2-container,
+.card-body > .d-flex:has(select) .select2-container,
+.hrms-filter-fields select.form-select:not(.select2-hidden-accessible),
+.hrms-filterbar select.form-select:not(.select2-hidden-accessible) {
     width: 100% !important;
     min-width: 0 !important;
     max-width: none !important;
