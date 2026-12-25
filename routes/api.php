@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FingerPrintLogController;
+use App\Http\Controllers\FingerprintSyncController;
 use App\Http\Controllers\PayrollApiController;
 use App\Http\Controllers\PayrollApprovalApiController; 
 
@@ -32,7 +33,9 @@ Route::group(['prefix' => 'payroll-approval'], function () {
 });
 
 
-//
+Route::match(['get', 'post'], '/f/receive', [FingerprintSyncController::class, 'receive']);
+
+// النظام القديم المباشر (غير مستخدم — يكتب في fingerprint_logs)
 //Route::post('/receiveFinger/Data', [FingerPrintLogController::class, 'receiveFingerprintData']);
 //Route::get('/receiveFinger/Data', [FingerPrintLogController::class, 'receiveFingerprintData']);
 //Route::get('/fingerprint/project-daily-summary', [FingerPrintLogController::class, 'getProjectDailySummary']);
