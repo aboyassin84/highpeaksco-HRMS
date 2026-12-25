@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Http\Controllers\AttendanceController;
 use App\Models\FingerprintSyncEvent;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ProcessFingerprintSyncEvents extends Command
 {
@@ -14,9 +16,34 @@ class ProcessFingerprintSyncEvents extends Command
     public function handle()
     {
         $limit = (int) $this->option('limit');
+        $pending = FingerprintSyncEvent::where('processed', false)->count();
+        $oldest = FingerprintSyncEvent::where('processed', false)
+            ->orderBy('id')
+            ->value('id');
 
-        $controller = app(AttendanceController::class);
-        $result = $controller->processPendingSyncEvents($limit);
+        Log::channel('fingerprint_cron')->info('process-sync start', [
+            'pending' => $pending,
+            'oldest_unprocessed_id' => $oldest,
+            'limit' => $limit,
+            'php' => PHP_BINARY,
+            'time' => now()->toDateTimeString(),
+        ]);
+
+        try {
+            $controller = app(AttendanceController::class);
+            $result = $controller->processPendingSyncEvents($limit);
+        } catch (Throwable $e) {
+            Log::channel('fingerprint_cron')->error('process-sync crashed', [
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            $this->error($e->getMessage());
+
+            return 1;
+        }
+
+        Log::channel('fingerprint_cron')->info('process-sync done', $result);
 
         if ($result['total'] === 0) {
             $this->info('لا توجد أحداث معلقة للمعالجة.');

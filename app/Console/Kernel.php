@@ -12,14 +12,21 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        $cronLog = storage_path('logs/fingerprint-cron.log');
+
+        $schedule->call(function () {
+            \Illuminate\Support\Facades\Log::channel('fingerprint_cron')->info('scheduler heartbeat', [
+                'time' => now()->toDateTimeString(),
+                'pending_sync' => \App\Models\FingerprintSyncEvent::where('processed', false)->count(),
+            ]);
+        })->everyMinute()->name('fingerprint-cron-heartbeat');
+
         $schedule->command('fingerprint:process')->everyMinute();
-        
-        // النظام الجديد (جدول fingerprint_sync_events)
-    $schedule->command('fingerprint:process-sync --limit=100')
-             ->everyThirtySeconds()
-             ->withoutOverlapping(2)
-             ->runInBackground();
+
+        $schedule->command('fingerprint:process-sync --limit=100')
+            ->everyMinute()
+            ->withoutOverlapping(10)
+            ->appendOutputTo($cronLog);
     }
 
     /**

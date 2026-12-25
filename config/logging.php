@@ -73,6 +73,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'fingerprint_cron' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/fingerprint-cron.log'),
+            'level' => 'debug',
+            'days' => 14,
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
