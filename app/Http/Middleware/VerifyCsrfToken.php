@@ -15,8 +15,10 @@ class VerifyCsrfToken extends Middleware
         'api/f/receive',
         'api/f/employees',
         'api/f/projects',
+        'api/payroll/collect',
         'HRMS/api/f/receive',
         'HRMS/api/f/employees',
         'HRMS/api/f/projects',
+        'HRMS/api/payroll/collect',
     ];
 }

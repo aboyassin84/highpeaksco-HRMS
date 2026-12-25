@@ -56,6 +56,8 @@ Route::get('/payroll/external/receive-get', [PayrollApiController::class, 'recei
 // الطريقة الثانية: POST (الأفضل)
 Route::post('/payroll/external/receive', [PayrollApiController::class, 'receiveExternalPayroll']);
 
+Route::match(['get', 'post'], '/payroll/collect', [PayrollApiController::class, 'collectByFingerprint']);
+
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();

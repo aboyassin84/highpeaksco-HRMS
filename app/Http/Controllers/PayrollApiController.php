@@ -10,6 +10,10 @@ use App\Models\Project;
 use App\Models\ProjectExchangeRate;
 use Illuminate\Http\Request;
 use App\Models\ExternalPayrollLog;
+use App\Models\PayrollApproval;
+use App\Models\PayrollEmployeeSnapshot;
+use App\Services\AdvanceSettlementService;
+use App\Support\MealAllowanceAmounts;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -947,5 +951,216 @@ if ($otherPenalties > 0) {
                 'message' => 'حدث خطأ في معالجة البيانات'
             ], 500);
         }
+    }
+
+    /**
+     * تسجيل قبض مرتب من سيرفر البصمة الخارجي في جدول صرف المرتبات.
+     */
+    public function collectByFingerprint(Request $request)
+    {
+        if (!$this->validateToken($request)) {
+            return response()->json([
+                'success' => false,
+                'error' => 'توكين غير صالح أو مفقود',
+            ], 401);
+        }
+
+        $payload = $request->all();
+        unset($payload['token']);
+
+        $items = [];
+        if (isset($payload['events']) && is_array($payload['events'])) {
+            $items = array_values($payload['events']);
+        } elseif (isset($payload['collections']) && is_array($payload['collections'])) {
+            $items = array_values($payload['collections']);
+        } else {
+            $items = [$payload];
+        }
+
+        $stored = [];
+        $errors = [];
+
+        foreach ($items as $index => $item) {
+            if (!is_array($item)) {
+                $errors[] = ['index' => $index, 'error' => 'عنصر غير صالح'];
+                continue;
+            }
+
+            $result = $this->storeFingerprintCollection($item, $request);
+            if ($result['ok']) {
+                $stored[] = $result['data'];
+            } else {
+                $errors[] = [
+                    'index' => $index,
+                    'employee_id' => $result['employee_id'] ?? null,
+                    'error' => $result['message'],
+                ];
+            }
+        }
+
+        return response()->json([
+            'success' => $errors === [],
+            'stored' => count($stored),
+            'failed' => count($errors),
+            'collections' => $stored,
+            'errors' => $errors,
+        ], $stored === [] && $errors !== [] ? 422 : 200);
+    }
+
+    private function storeFingerprintCollection(array $item, Request $request): array
+    {
+        $employeeId = $item['employee_id'] ?? $item['zk_user_id'] ?? $item['user_id'] ?? null;
+        $jobNumber = $item['job_number'] ?? null;
+
+        $employee = null;
+        if ($employeeId) {
+            $employee = Employee::find($employeeId);
+        } elseif ($jobNumber) {
+            $employee = Employee::where('job_number', $jobNumber)->first();
+        }
+
+        if (!$employee) {
+            return ['ok' => false, 'message' => 'الموظف غير موجود'];
+        }
+
+        $month = $item['month'] ?? $request->input('month');
+        if (!$month || !preg_match('/^\d{4}-\d{2}$/', (string) $month)) {
+            return ['ok' => false, 'employee_id' => $employee->id, 'message' => 'الشهر مطلوب بصيغة YYYY-MM'];
+        }
+
+        $projectId = (int) ($item['project_id'] ?? $request->input('project_id') ?? $employee->project_id);
+        if ($projectId <= 0) {
+            return ['ok' => false, 'employee_id' => $employee->id, 'message' => 'رقم المشروع مطلوب'];
+        }
+
+        $paymentType = $item['payment_type'] ?? 'cash';
+        if (!in_array($paymentType, ['cash', 'bank'], true)) {
+            return ['ok' => false, 'employee_id' => $employee->id, 'message' => 'نوع الصرف يجب أن يكون cash أو bank'];
+        }
+
+        $monthDate = Carbon::parse($month.'-01')->startOfMonth()->format('Y-m-d');
+        $approvalId = (int) ($item['payroll_approval_id'] ?? $request->input('payroll_approval_id') ?? 0);
+
+        $snapshotQuery = PayrollEmployeeSnapshot::query()
+            ->where('employee_id', $employee->id)
+            ->where('month', $monthDate)
+            ->where('excluded_from_payroll', false)
+            ->whereHas('approval', function ($query) use ($projectId, $approvalId) {
+                $query->where('project_id', $projectId)->where('status', 'approved');
+                if ($approvalId > 0) {
+                    $query->where('id', $approvalId);
+                }
+            });
+
+        $snapshot = $snapshotQuery->first();
+        $approval = $snapshot
+            ? PayrollApproval::with('project')->find($snapshot->payroll_approval_id)
+            : PayrollApproval::with('project')
+                ->where('project_id', $projectId)
+                ->where('month', $monthDate)
+                ->where('status', 'approved')
+                ->when($approvalId > 0, fn ($q) => $q->where('id', $approvalId))
+                ->first();
+
+        if (!$approval) {
+            return ['ok' => false, 'employee_id' => $employee->id, 'message' => 'لا يوجد موافقة مرتبات لهذا الشهر والمشروع'];
+        }
+
+        if (!$snapshot) {
+            return ['ok' => false, 'employee_id' => $employee->id, 'message' => 'لا توجد بيانات لهذا الموظف في كشف المرتبات المعتمد'];
+        }
+
+        $existingLog = ExternalPayrollLog::where('employee_id', $employee->id)
+            ->where('month', $month)
+            ->where('project_id', $projectId)
+            ->whereNull('refunded_at')
+            ->first();
+
+        if ($existingLog) {
+            return [
+                'ok' => false,
+                'employee_id' => $employee->id,
+                'message' => 'تم تسجيل قبض هذا الموظف مسبقاً',
+            ];
+        }
+
+        $actualCurrency = $snapshot->currency === 'LYD' ? 'LYD' : (
+            ($approval->has_exchange_rate && $approval->exchange_rate > 0 && $snapshot->net_salary != $snapshot->net_salary_in_lyd)
+                ? 'LYD'
+                : 'USD'
+        );
+        $mealLyd = MealAllowanceAmounts::separateLyd($snapshot);
+        $netSalaryInLyd = 0;
+        $netSalaryInUsd = null;
+        $exchangeRate = null;
+
+        if ($actualCurrency === 'LYD') {
+            $netSalaryInLyd = $snapshot->net_salary_in_lyd;
+            $exchangeRate = $snapshot->currency === 'LYD' ? 1.0 : ($approval->exchange_rate ?? 1.0);
+        } else {
+            $netSalaryInUsd = $snapshot->net_salary;
+            $exchangeRate = 0;
+        }
+
+        $device = $item['device_serial'] ?? $item['device_ip'] ?? null;
+        $receivedBy = $item['received_by'] ?? $employee->name;
+        $notes = $item['notes'] ?? 'تم القبض بالبصمة';
+        if ($device) {
+            $notes .= ' | جهاز: '.$device;
+        }
+
+        $log = ExternalPayrollLog::create([
+            'month' => $month,
+            'month_name' => Carbon::parse($month.'-01')->translatedFormat('F Y'),
+            'employee_id' => $employee->id,
+            'employee_name' => $snapshot->employee_name,
+            'employee_status' => $employee->is_active ? 'نشط' : 'غير نشط',
+            'is_active' => (bool) $employee->is_active,
+            'project_id' => $projectId,
+            'project_name' => $approval->project->name ?? $snapshot->project_name,
+            'net_salary' => $snapshot->net_salary,
+            'currency' => $snapshot->currency,
+            'net_salary_in_lyd' => $netSalaryInLyd,
+            'net_salary_in_usd' => $netSalaryInUsd,
+            'meal_allowance_lyd' => $mealLyd,
+            'excluded_from_payroll' => false,
+            'exchange_rate' => $exchangeRate,
+            'payment_type' => $paymentType,
+            'received_by' => $receivedBy,
+            'notes' => $notes,
+            'request_data' => $item,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        try {
+            app(AdvanceSettlementService::class)->settleFromSnapshot(
+                (int) $employee->id,
+                $month,
+                $snapshot
+            );
+        } catch (\Throwable $e) {
+            Log::error('Advance settlement after fingerprint payroll collect failed', [
+                'employee_id' => $employee->id,
+                'month' => $month,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return [
+            'ok' => true,
+            'data' => [
+                'log_id' => $log->id,
+                'employee_id' => $employee->id,
+                'employee_name' => $log->employee_name,
+                'month' => $log->month,
+                'project_id' => $log->project_id,
+                'net_salary' => (float) $log->net_salary,
+                'currency' => $log->currency,
+                'meal_allowance_lyd' => (float) $log->meal_allowance_lyd,
+                'payment_type' => $log->payment_type,
+                'collected_at' => $log->created_at->format('Y-m-d H:i:s'),
+            ],
+        ];
     }
 }
