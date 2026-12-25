@@ -375,6 +375,7 @@ select.form-control:not(.select2-hidden-accessible) {
     color: #0a2f52;
 }
 select.select2-hidden-accessible {
+    display: none !important;
     position: absolute !important;
     left: -10000px !important;
     width: 1px !important;
@@ -720,6 +721,15 @@ select.select2-hidden-accessible {
     align-items: center;
     width: 100%;
     flex-wrap: nowrap !important;
+}
+.hrms-filter-field {
+    min-width: 0;
+    width: 100%;
+}
+.hrms-filter-fields > select.select2-hidden-accessible,
+.hrms-filterbar > select.select2-hidden-accessible,
+.hrms-filter-field > select.select2-hidden-accessible {
+    display: none !important;
 }
 .hrms-filter-fields .select2-container,
 .hrms-filterbar .select2-container,

@@ -119,30 +119,36 @@
 
             <div class="hrms-filterbar">
                 <div class="hrms-filter-fields">
-                    <form method="GET" action="{{ route('employees.index') }}" id="departmentFilterForm">
-                        @if(request()->has('project_filter'))
-                            <input type="hidden" name="project_filter" value="{{ request('project_filter') }}">
-                        @endif
-                        @if(request()->has('status_filter'))
-                            <input type="hidden" name="status_filter" value="{{ request('status_filter') }}">
-                        @endif
-                        <select name="department_filter" class="form-select" id="departmentFilter">
-                            <option value="all" {{ $departmentFilter == 'all' ? 'selected' : '' }}>جميع الأقسام</option>
-                            <option value="operational" {{ $departmentFilter == 'operational' ? 'selected' : '' }}>القوى التشغيلية فقط</option>
-                            <option value="non_operational" {{ $departmentFilter == 'non_operational' ? 'selected' : '' }}>غير القوى التشغيلية</option>
+                    <div class="hrms-filter-field">
+                        <form method="GET" action="{{ route('employees.index') }}" id="departmentFilterForm">
+                            @if(request()->has('project_filter'))
+                                <input type="hidden" name="project_filter" value="{{ request('project_filter') }}">
+                            @endif
+                            @if(request()->has('status_filter'))
+                                <input type="hidden" name="status_filter" value="{{ request('status_filter') }}">
+                            @endif
+                            <select name="department_filter" class="form-select" id="departmentFilter">
+                                <option value="all" {{ $departmentFilter == 'all' ? 'selected' : '' }}>جميع الأقسام</option>
+                                <option value="operational" {{ $departmentFilter == 'operational' ? 'selected' : '' }}>القوى التشغيلية فقط</option>
+                                <option value="non_operational" {{ $departmentFilter == 'non_operational' ? 'selected' : '' }}>غير القوى التشغيلية</option>
+                            </select>
+                        </form>
+                    </div>
+                    <div class="hrms-filter-field">
+                        <select id="projectFilter" class="form-select">
+                            <option value="all">كل المشاريع</option>
+                            @foreach($projects as $project)
+                                <option value="{{ $project->id }}">{{ $project->name }}</option>
+                            @endforeach
                         </select>
-                    </form>
-                    <select id="projectFilter" class="form-select">
-                        <option value="all">كل المشاريع</option>
-                        @foreach($projects as $project)
-                            <option value="{{ $project->id }}">{{ $project->name }}</option>
-                        @endforeach
-                    </select>
-                    <select id="statusFilter" class="form-select">
-                        <option value="active">موظف نشط</option>
-                        <option value="inactive">موظف غير نشط</option>
-                        <option value="all">الكل</option>
-                    </select>
+                    </div>
+                    <div class="hrms-filter-field">
+                        <select id="statusFilter" class="form-select">
+                            <option value="active">موظف نشط</option>
+                            <option value="inactive">موظف غير نشط</option>
+                            <option value="all">الكل</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="hrms-filter-actions">
                     <button type="button" onclick="clearAllFilters()" class="btn btn-outline-warning" title="مسح جميع الفلاتر">

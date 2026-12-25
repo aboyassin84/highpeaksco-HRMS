@@ -818,6 +818,11 @@ $(document).ready(function () {
             const size = parseInt($el.attr('size') || '1', 10);
             if (size > 1) return;
 
+            const $filterHost = $el.closest('.hrms-filter-fields, .hrms-filterbar, .hrms-filter-panel');
+            if ($filterHost.length && !$el.parent().hasClass('hrms-filter-field')) {
+                $el.wrap('<div class="hrms-filter-field"></div>');
+            }
+
             const emptyOption = $el.find('option[value=""]').first();
             const placeholder = $el.data('placeholder') || (emptyOption.length ? emptyOption.text() : 'اختر...');
 
@@ -853,8 +858,8 @@ $(document).ready(function () {
         });
     }
 
-    hrmsEnhanceSelects(document);
     hrmsEnhanceChrome();
+    hrmsEnhanceSelects(document);
 
     $(document).on('shown.bs.modal', function (e) {
         hrmsEnhanceSelects(e.target);
