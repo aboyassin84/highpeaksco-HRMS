@@ -178,7 +178,7 @@
                         <span class="cm-pill">{{ $emp->department->name ?? 'بدون قسم' }}</span>
                         @if($emp->shift)<span class="cm-pill">{{ $emp->shift->name }}</span>@endif
                         <span class="cm-pill">{{ $r['from']->format('d/m/Y') }} → {{ $r['to']->format('d/m/Y') }}</span>
-                        <span class="cm-pill">{{ $r['days'] }} يوم</span>
+                        <span class="cm-pill">{{ (int) $r['days'] }} يوم</span>
                     </div>
                 </div>
                 <div class="cm-grade {{ $r['grade']['key'] }}">
@@ -244,7 +244,7 @@
                                     @php
                                         $ls = \Carbon\Carbon::parse($leave->start_date)->max($r['from']);
                                         $le = \Carbon\Carbon::parse($leave->end_date)->min($r['to']);
-                                        $ldays = $le->gte($ls) ? $ls->diffInDays($le) + 1 : 0;
+                                        $ldays = $le->gte($ls) ? (int) $ls->startOfDay()->diffInDays($le->copy()->startOfDay()) + 1 : 0;
                                         $types = ['annual'=>'سنوية','sick'=>'مرضية','official'=>'رسمية','unpaid'=>'بدون مرتب','other'=>'أخرى'];
                                     @endphp
                                     <tr>

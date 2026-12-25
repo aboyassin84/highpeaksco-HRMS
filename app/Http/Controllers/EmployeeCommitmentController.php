@@ -24,7 +24,10 @@ class EmployeeCommitmentController extends Controller
         $user = Auth::user();
         HrmsPermission::ensureActionPermissions();
         HrmsPermission::grantCatalogToAdmins();
-        abort_unless($user && $user->can('تقرير التزام الموظف'), 403);
+        \Illuminate\Support\Facades\Gate::define('تقرير التزام الموظف', function ($authUser) {
+            return $authUser->hasPermission('تقرير التزام الموظف') || $authUser->role === 'admin';
+        });
+        abort_unless($user && ($user->can('تقرير التزام الموظف') || $user->role === 'admin'), 403);
 
         $projectIds = $user->projects()->pluck('project_id')->map(fn ($id) => (int) $id)->all();
         $projects = Project::whereIn('id', $projectIds ?: [0])->orderBy('name')->get(['id', 'name']);
@@ -116,8 +119,8 @@ class EmployeeCommitmentController extends Controller
     private function buildReport(Employee $employee, string $from, string $to, $user): array
     {
         $fromDate = Carbon::parse($from)->startOfDay();
-        $toDate = Carbon::parse($to)->endOfDay();
-        $days = $fromDate->diffInDays($toDate) + 1;
+        $toDate = Carbon::parse($to)->startOfDay();
+        $days = (int) $fromDate->diffInDays($toDate) + 1;
 
         $attendances = Attendance::where('employee_id', $employee->id)
             ->whereBetween('date', [$from, $to])
@@ -179,7 +182,7 @@ class EmployeeCommitmentController extends Controller
             $start = Carbon::parse($leave->start_date)->max($fromDate);
             $end = Carbon::parse($leave->end_date)->min($toDate);
             if ($end->gte($start)) {
-                $leaveDaysInRange += $start->diffInDays($end) + 1;
+                $leaveDaysInRange += (int) $start->startOfDay()->diffInDays($end->startOfDay()) + 1;
             }
         }
 
@@ -254,7 +257,7 @@ class EmployeeCommitmentController extends Controller
         if ($contractEnd && $contractEnd->lte(now()->addDays(30))) {
             $alerts[] = ['type' => $contractEnd->isPast() ? 'bad' : 'warn', 'text' => $contractEnd->isPast()
                 ? 'عقد العمل منتهٍ في '.$contractEnd->format('d/m/Y')
-                : 'عقد العمل ينتهي خلال '.$contractEnd->diffInDays(now()).' يوم'];
+                : 'عقد العمل ينتهي خلال '.(int) $contractEnd->diffInDays(now()).' يوم'];
         }
         if ($censusExpiry && !$censusExpiry->isFuture()) {
             $alerts[] = ['type' => 'bad', 'text' => 'بطاقة الحصر منتهية'];
