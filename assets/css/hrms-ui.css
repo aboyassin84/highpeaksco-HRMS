@@ -1150,3 +1150,16 @@ html.hrms-lite-motion .swal2-show {
     animation: none !important;
     transform: none !important;
 }
+
+.hrms-future-date-warn {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #9a3412;
+    font-size: .82rem;
+    font-weight: 700;
+    line-height: 1.5;
+}

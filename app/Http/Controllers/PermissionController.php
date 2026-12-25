@@ -179,22 +179,4 @@ class PermissionController extends Controller
         ]);
     }
 
-    public function syncMatrix()
-    {
-        if (auth()->user()->role !== 'admin' && !auth()->user()->can('الصلاحيات')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'غير مصرح لك بهذا الإجراء.',
-            ], 403);
-        }
-
-        $result = HrmsPermission::rebuildFromScratch();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'تم بناء الصلاحيات من الصفر ('.$result['kept'].' صلاحية). حسابات الأدمن حصلت على الكل. باقي المستخدمين احتفظوا بعرض الصفحات التي كانت لديهم فقط.',
-            'result' => $result,
-        ]);
-    }
-
 }

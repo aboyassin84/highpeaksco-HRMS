@@ -61,8 +61,8 @@
                             type="date" 
                             id="attendanceDate" 
                             class="form-control" 
-                            value="{{ $date }}" 
-                            max="{{ now()->subDay()->format('Y-m-d') }}" 
+                            value="{{ $date }}"
+                            data-allow-future
                             required>
                     </div>
                     <div class="col-md-4">
@@ -694,6 +694,7 @@ $(document).ready(function () {
         // بناء HTML للمودال التأكيدي
         let confirmHtml = `
             <div dir="rtl" style="text-align: right;">
+                ${window.hrmsFutureNoticeHtml ? window.hrmsFutureNoticeHtml(date) : ''}
                 <p><strong>هل أنت متأكد من تسجيل الحالات التالية لهذا التاريخ (${date})؟</strong></p>
                 <div style="margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 8px;">
         `;
@@ -1115,15 +1116,9 @@ $(document).ready(function () {
 
     checkCheckInOnlyLockStatusAndUpdateUI();
 
-    // منع تغيير اليوم لأكثر من أمس
-    const dateInput = document.getElementById('attendanceDate');
-    const maxDate = dateInput.max;
-
-    dateInput.addEventListener('input', function () {
-        if (this.value > maxDate) {
-            this.value = maxDate;
-        }
-    });
+    if (window.hrmsBindFutureDateWarning) {
+        window.hrmsBindFutureDateWarning(document.getElementById('attendanceDate'));
+    }
     
     // فتح المودال عند الضغط على صورة الموظف
     $(document).on('click', '.clickable-avatar', function(e) {

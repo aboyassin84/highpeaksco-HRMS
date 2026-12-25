@@ -13,6 +13,60 @@ window.$ = window.jQuery;
 
 console.log ("app.js تم تحميله بنجاح!");
 
+window.hrmsTodayYmd = function () {
+    var n = new Date();
+    var m = String(n.getMonth() + 1).padStart(2, '0');
+    var d = String(n.getDate()).padStart(2, '0');
+    return n.getFullYear() + '-' + m + '-' + d;
+};
+window.hrmsIsFutureDate = function (dateStr) {
+    return !!(dateStr && String(dateStr).slice(0, 10) > window.hrmsTodayYmd());
+};
+window.hrmsFutureDateHint = 'تنبيه: التاريخ المختار مستقبلي. يمكن التسجيل لتقفيل المرتبات حتى نهاية الشهر.';
+window.hrmsFutureNoticeHtml = function (dateStr) {
+    if (!window.hrmsIsFutureDate(dateStr)) return '';
+    return '<p class="hrms-future-date-warn" style="display:block">' + window.hrmsFutureDateHint + '</p>';
+};
+window.hrmsBindFutureDateWarning = function (input) {
+    var $el = window.jQuery ? window.jQuery(input) : null;
+    if (!$el || !$el.length) return;
+    var $warn = $el.nextAll('.hrms-future-date-warn').first();
+    if (!$warn.length) {
+        $warn = window.jQuery('<div class="hrms-future-date-warn"></div>').text(window.hrmsFutureDateHint);
+        $el.after($warn);
+    }
+    $warn.toggle(window.hrmsIsFutureDate($el.val()));
+};
+$(document).on('change input', 'input[type="date"][data-allow-future]', function () {
+    window.hrmsBindFutureDateWarning(this);
+});
+$(document).ready(function () {
+    $('input[type="date"][data-allow-future]').each(function () {
+        window.hrmsBindFutureDateWarning(this);
+    });
+});
+window.hrmsGuardFutureSubmit = function (e, dateStr) {
+    var form = e && e.target;
+    if (!form || form.dataset.futureOk === '1' || !window.hrmsIsFutureDate(dateStr)) {
+        return true;
+    }
+    e.preventDefault();
+    Swal.fire({
+        icon: 'warning',
+        title: 'تاريخ مستقبلي',
+        text: window.hrmsFutureDateHint,
+        showCancelButton: true,
+        confirmButtonText: 'متابعة التسجيل',
+        cancelButtonText: 'رجوع'
+    }).then(function (result) {
+        if (!result.isConfirmed) return;
+        form.dataset.futureOk = '1';
+        if (typeof form.requestSubmit === 'function') form.requestSubmit();
+        else form.submit();
+    });
+    return false;
+};
+
 $(document).ready(function () {
     $(document).on('init.dt', function (e, settings) {
         if (!settings || !settings.nTable) return;

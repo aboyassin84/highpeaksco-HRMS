@@ -47,7 +47,7 @@
                 <div class="vip-filters row g-3 mb-4">
                     <div class="col-md-4">
                         <label class="form-label">التاريخ</label>
-                        <input type="date" id="attendanceDate" class="form-control" value="{{ $date }}" required>
+                        <input type="date" id="attendanceDate" class="form-control" value="{{ $date }}" data-allow-future required>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">المشروع</label>
@@ -255,7 +255,8 @@ $(document).ready(function () {
         // تأكيد
         Swal.fire({
             title: 'تأكيد',
-            text: `هل أنت متأكد من تسجيل حضور ${selectedEmployees.length} موظف؟`,
+            html: (window.hrmsFutureNoticeHtml ? window.hrmsFutureNoticeHtml(date) : '')
+                + `<p>هل أنت متأكد من تسجيل حضور ${selectedEmployees.length} موظف؟</p>`,
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'نعم، احفظ',

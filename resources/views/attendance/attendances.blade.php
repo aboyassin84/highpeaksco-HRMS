@@ -341,7 +341,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label for="date-input" class="form-label fw-bold">التاريخ</label>
-                                <input type="date" class="form-control" id="date-input" name="date" value="{{ date('Y-m-d') }}" max="{{ date('Y-m-d') }}" required>
+                                <input type="date" class="form-control" id="date-input" name="date" value="{{ date('Y-m-d') }}" data-allow-future required>
                             </div>
                         </div>
                         <div class="mb-3 text-center">
@@ -441,7 +441,7 @@
                             <label class="form-label edit-att-lbl-date" for="edit_date"><i class="fas fa-calendar-alt me-1"></i> التاريخ</label>
                             <div class="edit-att-field edit-att-field-date">
                                 <i class="fas fa-calendar-day"></i>
-                                <input type="date" class="form-control" id="edit_date" name="date" max="{{ date('Y-m-d') }}" required>
+                                <input type="date" class="form-control" id="edit_date" name="date" data-allow-future required>
                             </div>
                         </div>
                     </div>
@@ -2112,6 +2112,10 @@
         if (message) {
             e.preventDefault();
             alert(message);
+            return;
+        }
+        if (window.hrmsGuardFutureSubmit) {
+            window.hrmsGuardFutureSubmit(e, $('#date-input').val());
         }
     });
 
@@ -2293,12 +2297,13 @@ $('#editAttendanceModal').on('hidden.bs.modal', function () {
     $('#edit_status').on('change', syncEditAttendanceTimes);
 
     $('#editAttendanceForm').on('submit', function(e) {
-        if ($('#edit_status').val() !== 'present') {
-            return;
-        }
-        if (!$('#edit_check_in').val() && !$('#edit_check_out').val()) {
+        if ($('#edit_status').val() === 'present' && !$('#edit_check_in').val() && !$('#edit_check_out').val()) {
             e.preventDefault();
             alert('أدخل وقت الحضور أو وقت الانصراف قبل حفظ الحضور.');
+            return;
+        }
+        if (window.hrmsGuardFutureSubmit) {
+            window.hrmsGuardFutureSubmit(e, $('#edit_date').val());
         }
     });
 

@@ -360,14 +360,13 @@ public function vipStore(Request $request)
 
     $validated = $request->validate(
         [
-            'date' => 'required|date|before_or_equal:today',
+            'date' => 'required|date',
             'employee_ids' => 'nullable|array',
             'employee_ids.*' => 'exists:employees,id',
         ],
         [
             'date.required' => 'حقل التاريخ مطلوب',
             'date.date' => 'صيغة التاريخ غير صحيحة',
-            'date.before_or_equal' => 'لا يُسمح باختيار تاريخ مستقبلي',
         ]
     );
 
@@ -489,13 +488,6 @@ public function regularIndex(Request $request)
 
     $date = $request->query('date', now()->format('Y-m-d'));
     $parsedDate = Carbon::parse($date)->startOfDay();
-    if ($parsedDate->gt(Carbon::today())) {
-        return redirect()->route('attendance.regular', array_filter([
-            'project' => $request->query('project'),
-            'department' => $request->query('department'),
-            'date' => now()->format('Y-m-d'),
-        ]))->with('error', 'لا يُسمح باختيار تاريخ مستقبلي');
-    }
     $date = $parsedDate->toDateString();
     $selectedProject = $request->query('project');
     $selectedDepartment = $request->query('department');
@@ -683,12 +675,10 @@ public function regularStore(Request $request)
     $projectIds = is_array($projectIds) ? $projectIds : [];
 
     $validated = $request->validate([
-        'date' => 'required|date|before_or_equal:today',
+        'date' => 'required|date',
         'employees_data' => 'required|array',
         'employees_data.*.id' => 'exists:employees,id',
         'employees_data.*.status' => 'required|in:present,absent,leave,sick_leave,on_mission,unpaid_leave',
-    ], [
-        'date.before_or_equal' => 'لا يُسمح بتسجيل حضور جماعي في تاريخ مستقبلي',
     ]);
 
     $date = Carbon::parse($validated['date']);
@@ -1419,7 +1409,7 @@ if (!$shiftForThisDay) {
 
         $validated = $request->validate([
             'employee_id' => 'required|exists:employees,id',
-            'date' => 'required|date|before_or_equal:today',
+            'date' => 'required|date',
             'action_type' => 'required|in:check_in_only,check_out_only,check_in_out',
             'status' => 'required_if:action_type,check_in_out|in:present,absent,late,early_leave,leave,sick_leave,on_mission,unpaid_leave',
             'check_in' => [
@@ -2499,7 +2489,7 @@ public function update(Request $request, Attendance $attendance)
 
     $validated = $request->validate([
         'employee_id' => 'required|exists:employees,id',
-        'date' => 'required|date|before_or_equal:today',
+        'date' => 'required|date',
         'status' => 'in:present,absent,late,early_leave,leave,sick_leave,on_mission,unpaid_leave',
         'check_in' => [
             'nullable',

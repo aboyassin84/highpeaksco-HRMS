@@ -23,11 +23,6 @@
                 <div class="d-flex align-items-center flex-wrap gap-2">
                     <span class="badge bg-light text-dark px-3 py-2 rounded-pill"><i class="fas fa-users me-1"></i> {{ $users->count() }} مستخدم</span>
                     <span class="badge bg-light text-dark px-3 py-2 rounded-pill"><i class="fas fa-tags me-1"></i> {{ $permissions->count() }} صلاحية</span>
-                    @if(auth()->user()->role === 'admin')
-                    <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold" id="syncMatrixBtn">
-                        <i class="fas fa-rotate me-1"></i> بناء الصلاحيات من الصفر
-                    </button>
-                    @endif
                 </div>
             </div>
         </div>
@@ -397,30 +392,6 @@ $(document).ready(function () {
 
     $('.perm-group').addClass('collapsed');
     $('.perm-group').first().removeClass('collapsed');
-
-    $('#syncMatrixBtn').on('click', function () {
-        var $btn = $(this);
-        Swal.fire({
-            icon: 'warning',
-            title: 'بناء الصلاحيات من الصفر؟',
-            text: 'سيتم حذف كل الصلاحيات القديمة (إضافة/تعديل/حذف العامة وغيرها) وإنشاء صلاحيات جديدة لكل بند. الأدمن يأخذ الكل. باقي المستخدمين يحتفظون بعرض الصفحات فقط حتى تعيد توزيع الإضافة والتعديل.',
-            showCancelButton: true,
-            confirmButtonText: 'حذف القديمة والبناء',
-            cancelButtonText: 'إلغاء',
-            confirmButtonColor: '#b91c1c'
-        }).then(function (result) {
-            if (!result.isConfirmed) return;
-            $btn.prop('disabled', true);
-            $.post('{{ route("permissions.sync-matrix") }}', { _token: '{{ csrf_token() }}' })
-                .done(function (response) {
-                    Swal.fire({ icon: 'success', title: 'تم الترحيل', text: response.message }).then(function () { location.reload(); });
-                })
-                .fail(function (xhr) {
-                    Swal.fire({ icon: 'error', title: 'خطأ', text: (xhr.responseJSON && xhr.responseJSON.message) || 'تعذر الترحيل' });
-                })
-                .always(function () { $btn.prop('disabled', false); });
-        });
-    });
 });
 </script>
 @endpush

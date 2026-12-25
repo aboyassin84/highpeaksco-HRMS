@@ -56,8 +56,8 @@
                             type="date" 
                             id="attendanceDate" 
                             class="form-control" 
-                            value="{{ $date }}" 
-                            max="{{ now()->format('Y-m-d') }}" 
+                            value="{{ $date }}"
+                            data-allow-future
                             required>
                     </div>
                     <div class="col-md-4">
@@ -517,12 +517,6 @@ $(document).ready(function () {
     // تحديث الصفحة عند تغيير المشروع أو القسم
     function updatePage() {
         let date = $('#attendanceDate').val();
-        let today = new Date().toISOString().slice(0, 10);
-        if (date && date > today) {
-            $('#attendanceDate').val(today);
-            Swal.fire('غير مسموح', 'لا يُسمح باختيار تاريخ مستقبلي', 'warning');
-            date = today;
-        }
         let project = $('#projectSelect').val();
         let department = $('#departmentSelect').val();
 
@@ -753,14 +747,8 @@ $(document).ready(function () {
     // زر الحفظ (مع مودال التأكيد)
     $('#saveRegularAttendance').on('click', function () {
         let date = $('#attendanceDate').val();
-        let today = new Date().toISOString().slice(0, 10);
         if (!date) {
             Swal.fire('خطأ', 'يرجى تحديد تاريخ أولاً.', 'error');
-            return;
-        }
-        if (date > today) {
-            Swal.fire('غير مسموح', 'لا يُسمح بتسجيل حضور جماعي في تاريخ مستقبلي', 'warning');
-            $('#attendanceDate').val(today);
             return;
         }
 
@@ -807,6 +795,7 @@ $(document).ready(function () {
         // بناء HTML للمودال التأكيدي
         let confirmHtml = `
             <div dir="rtl" style="text-align: right;">
+                ${window.hrmsFutureNoticeHtml ? window.hrmsFutureNoticeHtml(date) : ''}
                 <p><strong>هل أنت متأكد من تسجيل الحالات التالية لهذا التاريخ (${date})؟</strong></p>
                 <div style="margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 8px;">
         `;

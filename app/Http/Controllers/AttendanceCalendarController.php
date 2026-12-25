@@ -111,7 +111,7 @@ class AttendanceCalendarController extends Controller
             $beforeHire = $hireDate && $day->lt($hireDate);
             $future = $day->gt($today);
             $closedDay = $isFriday || $isWeeklyOff;
-            $missing = $inMonth && !$record && !$beforeHire && !$future && !$closedDay;
+            $missing = $inMonth && !$record && !$beforeHire && !$closedDay;
 
             $days[] = [
                 'date' => $date,
@@ -187,7 +187,6 @@ class AttendanceCalendarController extends Controller
             return response()->json(['success' => false, 'message' => 'حدد أيامًا للتسجيل.'], 422);
         }
 
-        $today = now()->timezone(config('app.timezone'))->startOfDay();
         $lock = app(ApprovalLockService::class);
         $saved = 0;
         $errors = [];
@@ -206,10 +205,6 @@ class AttendanceCalendarController extends Controller
                 }
                 if ($date->isFriday()) {
                     $errors[] = $dateStr.' — الجمعة غير مسموح بتسجيلها.';
-                    continue;
-                }
-                if ($date->gt($today)) {
-                    $errors[] = $dateStr.' — لا يمكن تسجيل يوم مستقبلي.';
                     continue;
                 }
                 if ($employee->hire_date && $date->lt(Carbon::parse($employee->hire_date)->startOfDay())) {

@@ -106,7 +106,9 @@
 .ac-day.is-miss{background:#fff7ed;border-color:#fdba74;cursor:pointer}
 .ac-day.is-ok{background:#ecfdf5;border-color:#86efac}
 .ac-day.is-off,.ac-day.is-friday{background:#eef2ff;border-color:#c7d2fe;cursor:not-allowed;pointer-events:none}
-.ac-day.is-lock,.ac-day.is-future,.ac-day.is-hire{cursor:default}
+.ac-day.is-lock,.ac-day.is-hire{cursor:default}
+.ac-day.is-future:not(.is-miss){cursor:default}
+.ac-day.is-future.is-miss{cursor:pointer;background:#fff7ed;border-color:#fdba74}
 .ac-day.pick-present{background:#dcfce7;border:2px solid #16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.25)}
 .ac-day.pick-late{background:#ffedd5;border:2px solid #ea580c;box-shadow:0 0 0 3px rgba(234,88,12,.25)}
 .ac-day.pick-early_leave{background:#fef3c7;border:2px solid #d97706;box-shadow:0 0 0 3px rgba(217,119,6,.25)}
@@ -307,7 +309,7 @@
         if (selected[date] === brush) {
             delete selected[date];
             cell.className = cell.className.replace(/\bpick-\S+/g, '').trim();
-            if (note) note.textContent = 'بدون حضور';
+            if (note) note.textContent = cell.classList.contains('is-future') ? 'قادم' : 'بدون حضور';
         } else {
             selected[date] = brush;
             paintClasses().split(' ').forEach(function (cls) { cell.classList.remove(cls); });
@@ -359,7 +361,7 @@
             paintClasses().split(' ').forEach(function (cls) { el.classList.remove(cls); });
             if (el.getAttribute('data-selectable') === '1') {
                 var note = el.querySelector('small');
-                if (note) note.textContent = 'بدون حضور';
+                if (note) note.textContent = el.classList.contains('is-future') ? 'قادم' : 'بدون حضور';
             }
         });
         updatePicked();
@@ -391,9 +393,11 @@
             check_out: cout || null,
             notes: document.getElementById('acNotes').value || null
         };
+        var futureCount = dates.filter(function (date) { return window.hrmsIsFutureDate && window.hrmsIsFutureDate(date); }).length;
         Swal.fire({
             title: 'تأكيد تسجيل الحضور',
-            html: '<p>سيتم حفظ <b>' + dates.length + '</b> يوم لهذا الموظف.</p>'
+            html: (futureCount ? '<p class="hrms-future-date-warn" style="display:block">' + window.hrmsFutureDateHint + '</p>' : '')
+                + '<p>سيتم حفظ <b>' + dates.length + '</b> يوم لهذا الموظف.</p>'
                 + '<ul class="hrms-swal-list">' + Object.keys(counts).map(function (status) {
                     var extra = needsTimes(status) && cin ? ' · ' + cin + (cout ? '–' + cout : '') : '';
                     return '<li>' + (statusLabels[status] || status) + extra + '<span style="float:left">' + counts[status] + '</span></li>';
