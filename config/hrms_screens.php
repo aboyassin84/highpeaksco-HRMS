@@ -11,7 +11,6 @@ return [
                 ['name' => 'ملاحظات', 'icon' => 'fa-sticky-note', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['task-notes.*']],
                 ['name' => 'إدارة المذكرات', 'icon' => 'fa-clipboard-list', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['memos.*']],
                 ['name' => 'تنبيهات الحركة اليومية', 'icon' => 'fa-truck-fast', 'actions' => ['view'], 'routes' => ['daily-movement-alerts.*']],
-                ['name' => 'منظومات خارجية', 'icon' => 'fa-globe', 'actions' => ['view'], 'routes' => []],
             ],
         ],
         [

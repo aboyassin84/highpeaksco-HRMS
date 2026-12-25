@@ -596,54 +596,53 @@ main .card > .card-header > h5 {
     position: relative;
     height: 100%;
     overflow: hidden;
-    border: 1px solid rgba(10, 47, 82, 0.08) !important;
+    border: 0 !important;
     border-radius: 18px !important;
-    background: linear-gradient(180deg, #eef3fb 0%, #f8fbff 100%) !important;
-    color: #0a2f52 !important;
-    box-shadow: 0 10px 24px rgba(10, 47, 82, 0.08) !important;
+    background: #1d4f86 !important;
+    color: #fff !important;
+    box-shadow: 0 10px 22px rgba(10, 47, 82, 0.16) !important;
     transition: transform .18s ease, box-shadow .18s ease;
 }
 .stats-card:hover,
 .stat-card:hover,
 .hrms-stat:hover {
     transform: translateY(-3px);
-    box-shadow: 0 16px 28px rgba(10, 47, 82, 0.12) !important;
+    box-shadow: 0 16px 28px rgba(10, 47, 82, 0.22) !important;
 }
 .stats-card.bg-primary,
 .stat-card.bg-primary,
+.stat-card-primary,
 .hrms-stat.is-total {
-    background: linear-gradient(160deg, #dbe7f6 0%, #f3f7fd 100%) !important;
-    color: #0a2f52 !important;
+    background: #1d4f86 !important;
+    color: #fff !important;
 }
 .stats-card.bg-success,
 .stat-card.bg-success,
+.stat-card-success,
 .hrms-stat.is-success {
-    background: linear-gradient(160deg, #d8f3ee 0%, #f3fbf8 100%) !important;
-    color: #0a2f52 !important;
+    background: #0f766e !important;
+    color: #fff !important;
 }
 .stats-card.bg-warning,
 .stat-card.bg-warning,
-.stats-card.text-dark,
+.stat-card-warning,
 .hrms-stat.is-gold {
-    background: linear-gradient(160deg, #f8ecc8 0%, #fff9ea 100%) !important;
-    color: #0a2f52 !important;
+    background: #c9a24b !important;
+    color: #0b1c33 !important;
 }
 .stats-card.bg-info,
 .stat-card.bg-info,
+.stat-card-info,
 .hrms-stat.is-info {
-    background: linear-gradient(160deg, #d7eefc 0%, #f3faff 100%) !important;
-    color: #0a2f52 !important;
+    background: #0e7490 !important;
+    color: #fff !important;
 }
 .stats-card.bg-danger,
 .stat-card.bg-danger,
+.stat-card-danger,
 .hrms-stat.is-danger {
-    background: linear-gradient(160deg, #fde2e2 0%, #fff6f6 100%) !important;
-    color: #0a2f52 !important;
-}
-.stats-card.bg-secondary,
-.stat-card.text-white,
-.stats-card.text-white {
-    color: #0a2f52 !important;
+    background: #b42318 !important;
+    color: #fff !important;
 }
 .stats-card::before,
 .stat-card::before,
@@ -653,19 +652,14 @@ main .card > .card-header > h5 {
     inset-inline-start: 0;
     top: 0;
     bottom: 0;
-    width: 5px;
-    background: linear-gradient(180deg, #0a2f52, #c9a24b);
+    width: 6px;
+    background: rgba(255, 255, 255, 0.35);
 }
-.stats-card.bg-primary::before,
-.hrms-stat.is-total::before { background: linear-gradient(180deg, #0a2f52, #1d4e89); }
-.stats-card.bg-success::before,
-.hrms-stat.is-success::before { background: linear-gradient(180deg, #0f766e, #14b8a6); }
 .stats-card.bg-warning::before,
-.hrms-stat.is-gold::before { background: linear-gradient(180deg, #c9a24b, #f5d78a); }
-.stats-card.bg-info::before,
-.hrms-stat.is-info::before { background: linear-gradient(180deg, #0369a1, #38bdf8); }
-.stats-card.bg-danger::before,
-.hrms-stat.is-danger::before { background: linear-gradient(180deg, #991b1b, #ef4444); }
+.stat-card-warning::before,
+.hrms-stat.is-gold::before {
+    background: rgba(11, 28, 51, 0.28);
+}
 
 .stats-card .card-body,
 .stat-card .card-body,
@@ -684,11 +678,12 @@ main .card > .card-header > h5 {
 .stats-card h6,
 .stat-card .card-title,
 .stat-card h6,
+.stat-card .text-white-50,
 .stat-label,
 .hrms-stat-label {
     display: block;
     margin: 0 0 4px !important;
-    color: #64748b !important;
+    color: rgba(255, 255, 255, 0.82) !important;
     font-size: 12px !important;
     font-weight: 800 !important;
     letter-spacing: .02em;
@@ -697,11 +692,12 @@ main .card > .card-header > h5 {
 .stats-card h2,
 .stat-card h3,
 .stat-card .number,
+.stat-card .text-white,
 .stat-value,
 .hrms-stat-value {
     display: block;
     margin: 0 !important;
-    color: #0a2f52 !important;
+    color: #fff !important;
     font-size: 1.7rem !important;
     font-weight: 800 !important;
     line-height: 1.15;
@@ -712,25 +708,51 @@ main .card > .card-header > h5 {
 .hrms-stat-hint {
     display: block;
     margin-top: 4px;
-    color: #94a3b8 !important;
+    color: rgba(255, 255, 255, 0.78) !important;
     font-size: 11px !important;
     font-weight: 700;
     opacity: 1 !important;
 }
+.stat-card-warning .card-title,
+.stat-card-warning h6,
+.stat-card-warning .text-white-50,
+.stat-card-warning small,
+.hrms-stat.is-gold .hrms-stat-label,
+.hrms-stat.is-gold .hrms-stat-hint {
+    color: rgba(11, 28, 51, 0.78) !important;
+}
+.stat-card-warning h3,
+.stat-card-warning .text-white,
+.hrms-stat.is-gold .hrms-stat-value {
+    color: #0b1c33 !important;
+}
+.stat-card .stat-icon,
 .hrms-stat-icon {
     flex: none;
-    width: 46px;
-    height: 46px;
-    border-radius: 14px;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
     display: grid;
     place-items: center;
-    background: rgba(10, 47, 82, 0.08);
-    color: #0a2f52;
-    font-size: 1.1rem;
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #fff !important;
+    font-size: 1.25rem;
 }
-.hrms-stat.is-gold .hrms-stat-icon { background: rgba(201, 162, 75, 0.16); color: #9a7420; }
-.hrms-stat.is-success .hrms-stat-icon { background: rgba(15, 118, 110, 0.12); color: #0f766e; }
-.hrms-stat.is-danger .hrms-stat-icon { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+.stat-card .stat-icon i,
+.stat-card .stat-icon .text-white,
+.hrms-stat-icon i {
+    color: #fff !important;
+}
+.stat-card-warning .stat-icon,
+.hrms-stat.is-gold .hrms-stat-icon {
+    background: rgba(11, 28, 51, 0.16) !important;
+    color: #0b1c33 !important;
+}
+.stat-card-warning .stat-icon i,
+.stat-card-warning .stat-icon .text-white,
+.hrms-stat.is-gold .hrms-stat-icon i {
+    color: #0b1c33 !important;
+}
 
 @media (max-width: 576px) {
     #statsSection.hrms-stats,

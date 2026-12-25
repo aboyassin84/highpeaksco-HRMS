@@ -56,28 +56,6 @@
             </li>
         @endcan
 
-        <!-- 🌐 منظومات خارجية -->
-        @can('منظومات خارجية')
-            <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle click-only-dropdown" href="#" id="externalSystemsDropdown" role="button" aria-expanded="false">
-                    <i class="fas fa-globe me-2" style="color:#22d3ee;"></i>
-                    <span class="sidebar-text">منظومات خارجية</span>
-                </a>
-                <ul class="dropdown-menu" aria-labelledby="externalSystemsDropdown">
-                    <li>
-                        <a class="dropdown-item" href="https://www.highpeaksco.com/Archive/login" target="_blank">
-                            <i class="fas fa-box-archive me-2" style="color:#f59e0b;"></i> الأرشيف
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="https://www.highpeaksco.com/ECS/login" target="_blank">
-                            <i class="fas fa-envelopes-bulk me-2" style="color:#60a5fa;"></i> المراسلات
-                        </a>
-                    </li>
-                </ul>
-            </li>
-        @endcan
-
         <!-- 👥 الموارد البشرية -->
         @can('الموارد البشرية')
             <li class="nav-item dropdown">

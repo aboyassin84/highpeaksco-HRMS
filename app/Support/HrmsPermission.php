@@ -79,6 +79,23 @@ class HrmsPermission
         }
 
         self::absorbLegacyScreenPermissions();
+        self::retireRemovedPermissions();
+    }
+
+    public const RETIRED_NAMES = [
+        'منظومات خارجية',
+    ];
+
+    public static function retireRemovedPermissions(): void
+    {
+        foreach (self::RETIRED_NAMES as $name) {
+            $perm = Permission::where('name', $name)->first();
+            if (!$perm) {
+                continue;
+            }
+            $perm->users()->detach();
+            $perm->delete();
+        }
     }
 
     /**
@@ -133,7 +150,7 @@ class HrmsPermission
 
     public static function extraHiddenNames(): array
     {
-        $names = array_merge(self::usedNames(), self::adminOnlyPermissionNames(), self::catalogScreenNames());
+        $names = array_merge(self::usedNames(), self::adminOnlyPermissionNames(), self::catalogScreenNames(), self::RETIRED_NAMES);
         foreach (self::catalogScreenNames() as $screen) {
             foreach (self::ACTIONS as $action => $label) {
                 $names[] = self::actionPermissionName($screen, $action);
