@@ -83,7 +83,7 @@ class EmployeeCommitmentController extends Controller
     public function employees(Request $request)
     {
         $user = Auth::user();
-        abort_unless($user && $user->can('تقرير التزام الموظف'), 403);
+        abort_unless($user && ($user->can('تقرير التزام الموظف') || $user->role === 'admin'), 403);
 
         $projectIds = $user->projects()->pluck('project_id')->map(fn ($id) => (int) $id)->all();
         $projectId = (int) $request->query('project_id', 0);

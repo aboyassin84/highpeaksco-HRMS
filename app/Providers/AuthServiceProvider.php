@@ -33,20 +33,29 @@ class AuthServiceProvider extends ServiceProvider
 
         try {
             if (Schema::hasTable('permissions')) {
+                Gate::before(function ($user, $ability) {
+                    if (!$user instanceof User || !is_string($ability) || $ability === '') {
+                        return null;
+                    }
+
+                    return \App\Support\HrmsPermission::gateAllows($user, $ability);
+                });
+
                 Permission::all()->each(function ($permission) {
                     Gate::define($permission->name, function (User $user) use ($permission) {
-                        return $user->hasPermission($permission->name);
+                        return \App\Support\HrmsPermission::userHas($user, $permission->name);
                     });
                 });
 
-                foreach (['إضافة', 'تعديل', 'حذف', 'طباعة', 'تصدير', 'اعتماد'] as $legacy) {
+                foreach (['إضافة', 'تعديل', 'حذف', 'طباعة', 'تصدير', 'اعتماد', 'عرض'] as $legacy) {
                     Gate::define($legacy, function (User $user) use ($legacy) {
-                        if ($user->hasPermission($legacy)) {
-                            return true;
-                        }
-                        $screen = \App\Support\HrmsPermission::currentScreen();
+                        return \App\Support\HrmsPermission::userHas($user, $legacy);
+                    });
+                }
 
-                        return $screen && $user->hasPermission($screen.'|'.$legacy);
+                foreach (array_keys(\App\Support\HrmsPermission::ALIASES) as $legacyName) {
+                    Gate::define($legacyName, function (User $user) use ($legacyName) {
+                        return \App\Support\HrmsPermission::userHas($user, $legacyName);
                     });
                 }
 

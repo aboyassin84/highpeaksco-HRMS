@@ -142,13 +142,13 @@ class TaskNoteController extends Controller
 
     private function isNotesManager($user): bool
     {
-        return (bool) ($user && $user->hasPermission('إدارة الملاحظات'));
+        return (bool) ($user && $user->can('ملاحظات'));
     }
 
     private function authorizePage(): void
     {
         $user = Auth::user();
-        if (! $user || (! $user->hasPermission('ملاحظات') && ! $this->isNotesManager($user))) {
+        if (! $user || ! $user->can('ملاحظات')) {
             abort(403);
         }
     }

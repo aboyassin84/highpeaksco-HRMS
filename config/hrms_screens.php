@@ -18,7 +18,7 @@ return [
             'icon' => 'fa-users',
             'module' => 'الموارد البشرية',
             'pages' => [
-                ['name' => 'الموظفون', 'icon' => 'fa-id-badge', 'actions' => ['view', 'create', 'edit', 'delete', 'print', 'export'], 'routes' => ['employees.index', 'employees.create', 'employees.edit', 'employees.show', 'employees.store', 'employees.update', 'employees.destroy']],
+                ['name' => 'الموظفون', 'icon' => 'fa-id-badge', 'actions' => ['view', 'create', 'edit', 'delete', 'print', 'export'], 'routes' => ['employees.index', 'employees.create', 'employees.edit', 'employees.show', 'employees.store', 'employees.update', 'employees.destroy', 'employees.datatable', 'employees.print-file']],
                 ['name' => 'ملف الموظف الشامل', 'icon' => 'fa-folder-open', 'actions' => ['view', 'print'], 'routes' => ['employee-dossier.*']],
                 ['name' => 'التغييرات الوظيفية', 'icon' => 'fa-arrows-rotate', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['employee-changes.*']],
                 ['name' => 'الأقسام', 'icon' => 'fa-sitemap', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['departments.*']],
