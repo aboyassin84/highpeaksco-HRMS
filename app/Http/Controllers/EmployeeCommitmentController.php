@@ -190,8 +190,10 @@ class EmployeeCommitmentController extends Controller
 
         $holidays = Holiday::whereBetween('date', [$from, $to])->orderBy('date')->get();
 
-        $hideSalary = $employee->hide_salary == 1 && !$user->can('show_hidden_salary');
-        $canSeeSalary = $user->can('عرض المرتبات') && !$hideSalary;
+        $isAdmin = $user->role === 'admin';
+        $canShowHidden = $isAdmin || $user->can('show_hidden_salary');
+        $hideSalary = $employee->hide_salary == 1 && !$canShowHidden;
+        $canSeeSalary = ($isAdmin || $user->can('عرض المرتبات')) && !$hideSalary;
 
         $salaryChanges = collect();
         if (Schema::hasTable('employee_histories')) {

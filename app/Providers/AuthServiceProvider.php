@@ -49,6 +49,18 @@ class AuthServiceProvider extends ServiceProvider
                         return $screen && $user->hasPermission($screen.'|'.$legacy);
                     });
                 }
+
+                Gate::define('عرض المرتبات', function (User $user) {
+                    if ($user->role === 'admin' || $user->hasPermission('عرض المرتبات')) {
+                        return true;
+                    }
+                    foreach (['طباعة المرتبات', 'كشف حساب موظف', 'سجل صرف المرتبات', 'إجمالى المرتبات المعتمدة', 'show_hidden_salary'] as $name) {
+                        if ($user->hasPermission($name)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
             }
         } catch (\Throwable $e) {
             // Boot-time lookup must not crash artisan when the database is unavailable.
