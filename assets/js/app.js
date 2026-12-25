@@ -893,6 +893,14 @@ $(document).ready(function () {
             });
             $body.find('> .card, > .row .card').has('form select').addClass('hrms-filter-panel');
         });
+
+        $('main .card > .card-header, main .container .card > .card-header').each(function () {
+            const $h = $(this);
+            if ($h.closest('.modal, .accordion, .dashboard-card, .swal2-container').length) return;
+            if ($h.hasClass('bg-light') || $h.hasClass('bg-white') || $h.hasClass('devices-filter-head')) return;
+            if ($h.find('h3,h4,h5').length === 0 && !$h.hasClass('bg-dark') && !$h.hasClass('bg-primary')) return;
+            $h.addClass('hrms-page-head');
+        });
     }
 
     hrmsEnhanceChrome();

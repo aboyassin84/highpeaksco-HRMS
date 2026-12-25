@@ -126,9 +126,39 @@
             top: 50%;
             transform: translateY(-50%);
             cursor: pointer;
-            color: #aaa;
+            color: var(--gold);
             background: none;
             border: none;
+            font-size: 18px;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+        .password-toggle:hover { color: var(--gold-light); }
+        .remember-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 6px 0 14px;
+        }
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #f1f5f9;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+            margin: 0;
+        }
+        .remember-me input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--gold);
+            cursor: pointer;
         }
         .btn-login {
             background: linear-gradient(135deg, #b88a33, #d4a856, #b88a33);
@@ -205,10 +235,16 @@
                 <div class="input-container">
                     <i class="fas fa-lock input-icon"></i>
                     <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
-                    <button type="button" class="password-toggle" id="togglePassword">
-                        <i class="far fa-eye"></i>
+                    <button type="button" class="password-toggle" id="togglePassword" aria-label="إظهار كلمة المرور">
+                        <i class="fas fa-eye"></i>
                     </button>
                 </div>
+            </div>
+            <div class="remember-row">
+                <label class="remember-me">
+                    <input type="checkbox" name="remember" value="1">
+                    تذكرني
+                </label>
             </div>
             <button class="btn-login" type="submit">
                 <i class="fas fa-sign-in-alt ms-2"></i> تسجيل الدخول
@@ -225,8 +261,11 @@
         document.getElementById('togglePassword').onclick = function () {
             const input = document.getElementById('password');
             const icon = this.querySelector('i');
-            input.type = input.type === 'password' ? 'text' : 'password';
-            icon.classList.toggle('fa-eye-slash');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.classList.toggle('fa-eye', !show);
+            icon.classList.toggle('fa-eye-slash', show);
+            this.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
         };
     </script>
 </body>

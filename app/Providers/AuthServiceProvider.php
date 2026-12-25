@@ -32,13 +32,23 @@ class AuthServiceProvider extends ServiceProvider
         $this->registerPolicies();
 
         try {
-            // التحقق مما إذا كان جدول التصاريح موجودًا قبل محاولة جلب البيانات
             if (Schema::hasTable('permissions')) {
                 Permission::all()->each(function ($permission) {
                     Gate::define($permission->name, function (User $user) use ($permission) {
-                        return $user->permissions()->where('name', $permission->name)->exists();
+                        return $user->hasPermission($permission->name);
                     });
                 });
+
+                foreach (['إضافة', 'تعديل', 'حذف', 'طباعة', 'تصدير', 'اعتماد'] as $legacy) {
+                    Gate::define($legacy, function (User $user) use ($legacy) {
+                        if ($user->hasPermission($legacy)) {
+                            return true;
+                        }
+                        $screen = \App\Support\HrmsPermission::currentScreen();
+
+                        return $screen && $user->hasPermission($screen.'|'.$legacy);
+                    });
+                }
             }
         } catch (\Throwable $e) {
             // Boot-time lookup must not crash artisan when the database is unavailable.

@@ -4,22 +4,6 @@
 
 @section('content')
 <div class="container-fluid py-3">
-    <!-- شريط التنقل بين الأنظمة -->
-    <div class="row mb-3">
-        <div class="col-12">
-            <div class="devices-switcher">
-                @can('مدير الشؤون الادارية')
-                    <a href="{{ route('sim-cards.index') }}" class="devices-switcher-btn">
-                        <i class="fas fa-sim-card"></i> شفرات الموبايل
-                    </a>
-                @endcan
-                <a href="{{ route('devices.index') }}" class="devices-switcher-btn is-active">
-                    <i class="fas fa-laptop"></i> الأجهزة الإلكترونية
-                </a>
-            </div>
-        </div>
-    </div>
-
     <!-- فلترة متقدمة -->
     <div class="row mb-4">
         <div class="col-12">

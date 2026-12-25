@@ -47,6 +47,10 @@ class User extends Authenticatable
     }
     public function hasPermission($permissionName)
     {
+        if ($this->relationLoaded('permissions')) {
+            return $this->permissions->contains('name', $permissionName);
+        }
+
         return $this->permissions()->where('name', $permissionName)->exists();
     }
     

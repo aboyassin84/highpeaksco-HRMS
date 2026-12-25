@@ -517,7 +517,7 @@
         @can('الخدمات التشغيلية')
             <li class="nav-item dropdown mt-1">
                 <a class="nav-link dropdown-toggle click-only-dropdown 
-                   {{ Route::is('housing.*', 'buses.*', 'sim-cards.*', 'sacrifice.*', 'employee-meals.*') ? 'active' : '' }}"
+                   {{ Route::is('housing.*', 'buses.*', 'sacrifice.*', 'employee-meals.*') ? 'active' : '' }}"
                    href="#" id="logisticsDropdown" role="button" aria-expanded="false">
                     <i class="fas fa-concierge-bell me-2" style="color:#fb923c;"></i>
                     <span class="sidebar-text">الخدمات التشغيلية</span>
@@ -549,12 +549,6 @@
                     @can('حافلات الشركة')
                         <li><a class="dropdown-item {{ Route::is('buses.index') ? 'active' : '' }}" href="{{ route('buses.index') }}">
                             <i class="fas fa-bus me-2" style="color:#38bdf8;"></i> حافلات الشركة
-                        </a></li>
-                    @endcan
-
-                    @can('شفرات الموبايل')
-                        <li><a class="dropdown-item {{ Route::is('sim-cards.index') ? 'active' : '' }}" href="{{ route('sim-cards.index') }}">
-                            <i class="fas fa-sim-card me-2" style="color:#a78bfa;"></i> شفرات الموبايل
                         </a></li>
                     @endcan
 
@@ -651,11 +645,11 @@
             </li>
         @endcan
 
-        <!-- 🏗️ إدارة الأصــول (نفس الشكل الأصلي بدون أي إضافات) -->
-        @can('إدارة الأصول')
+        <!-- 🏗️ إدارة الأصــول -->
+        @canany(['إدارة الأصول', 'شفرات الموبايل'])
             <li class="nav-item dropdown mt-1">
                 <a class="nav-link dropdown-toggle click-only-dropdown 
-                   {{ Route::is('vehicles.*', 'vehicle-assignments.*', 'containers.*', 'container-system.*', 'containers.transfers.*', 'containers.reports.*', 'maintenance.reports.*', 'fuel.*', 'scaffolds.*', 'devices.*', 'generators.*', 'mixers.*') ? 'active' : '' }}"
+                   {{ Route::is('vehicles.*', 'vehicle-assignments.*', 'containers.*', 'container-system.*', 'containers.transfers.*', 'containers.reports.*', 'maintenance.reports.*', 'fuel.*', 'scaffolds.*', 'devices.*', 'generators.*', 'mixers.*', 'sim-cards.*') ? 'active' : '' }}"
                    href="#" id="assetsDropdown" role="button" aria-expanded="false">
                     <i class="fas fa-warehouse me-2" style="color:#fdba74;"></i>
                     <span class="sidebar-text">إدارة الأصــول</span>
@@ -793,6 +787,14 @@
                                     </a>
                                 </li>
                             </ul>
+                        </li>
+                    @endcan
+
+                    @can('شفرات الموبايل')
+                        <li>
+                            <a class="dropdown-item {{ Route::is('sim-cards.*') ? 'active' : '' }}" href="{{ route('sim-cards.index') }}">
+                                <i class="fas fa-sim-card me-2" style="color:#a78bfa;"></i> إدارة الشفرات
+                            </a>
                         </li>
                     @endcan
 

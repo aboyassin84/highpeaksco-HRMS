@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Permission;
 use App\Models\User;
+use App\Support\HrmsPermission;
 use Illuminate\Http\Request;
 
 class PermissionController extends Controller
@@ -17,10 +18,15 @@ class PermissionController extends Controller
             abort(403, 'غير مصرح لك بهذا الإجراء.');
         }
 
+        HrmsPermission::ensureActionPermissions();
+
         $permissions = Permission::orderBy('group_name')->orderBy('name')->get();
         $users = User::where('status', 'active')->get();
+        $screenGroups = HrmsPermission::catalog();
+        $usedNames = HrmsPermission::usedNames();
+        $extraPermissions = $permissions->reject(fn ($perm) => in_array($perm->name, $usedNames, true))->values();
 
-        return view('permissions', compact('permissions', 'users'));
+        return view('permissions', compact('permissions', 'users', 'screenGroups', 'extraPermissions'));
     }
 
     /**
