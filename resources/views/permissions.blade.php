@@ -24,8 +24,8 @@
                     <span class="badge bg-light text-dark px-3 py-2 rounded-pill"><i class="fas fa-users me-1"></i> {{ $users->count() }} مستخدم</span>
                     <span class="badge bg-light text-dark px-3 py-2 rounded-pill"><i class="fas fa-tags me-1"></i> {{ $permissions->count() }} صلاحية</span>
                     @if(auth()->user()->role === 'admin')
-                    <button type="button" class="btn btn-warning btn-sm rounded-pill fw-bold" id="syncMatrixBtn">
-                        <i class="fas fa-right-left me-1"></i> ترحيل الصلاحيات الحالية
+                    <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold" id="syncMatrixBtn">
+                        <i class="fas fa-rotate me-1"></i> بناء الصلاحيات من الصفر
                     </button>
                     @endif
                 </div>
@@ -392,13 +392,13 @@ $(document).ready(function () {
     $('#syncMatrixBtn').on('click', function () {
         var $btn = $(this);
         Swal.fire({
-            icon: 'question',
-            title: 'ترحيل الصلاحيات؟',
-            text: 'سيتم توزيع الإضافة والتعديل والحذف والطباعة العامة على صفحات كل مستخدم حسب ما يراه. الصلاحيات القديمة لن تُحذف.',
+            icon: 'warning',
+            title: 'بناء الصلاحيات من الصفر؟',
+            text: 'سيتم حذف كل الصلاحيات القديمة (إضافة/تعديل/حذف العامة وغيرها) وإنشاء صلاحيات جديدة لكل بند. الأدمن يأخذ الكل. باقي المستخدمين يحتفظون بعرض الصفحات فقط حتى تعيد توزيع الإضافة والتعديل.',
             showCancelButton: true,
-            confirmButtonText: 'ترحيل',
+            confirmButtonText: 'حذف القديمة والبناء',
             cancelButtonText: 'إلغاء',
-            confirmButtonColor: '#0a2f52'
+            confirmButtonColor: '#b91c1c'
         }).then(function (result) {
             if (!result.isConfirmed) return;
             $btn.prop('disabled', true);

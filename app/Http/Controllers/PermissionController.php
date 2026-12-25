@@ -167,11 +167,11 @@ class PermissionController extends Controller
             ], 403);
         }
 
-        $result = HrmsPermission::syncLegacyAssignments(false);
+        $result = HrmsPermission::rebuildFromScratch();
 
         return response()->json([
             'success' => true,
-            'message' => 'تم ترحيل الصلاحيات: '.$result['attached'].' صلاحية لـ '.$result['users'].' مستخدم. الصلاحيات القديمة لم تُحذف.',
+            'message' => 'تم بناء الصلاحيات من الصفر ('.$result['kept'].' صلاحية). حسابات الأدمن حصلت على الكل. باقي المستخدمين احتفظوا بعرض الصفحات التي كانت لديهم فقط.',
             'result' => $result,
         ]);
     }

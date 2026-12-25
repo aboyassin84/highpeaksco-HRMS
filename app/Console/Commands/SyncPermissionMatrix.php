@@ -7,25 +7,24 @@ use Illuminate\Console\Command;
 
 class SyncPermissionMatrix extends Command
 {
-    protected $signature = 'hrms:sync-permission-matrix {--dry-run : عرض العدد بدون حفظ}';
+    protected $signature = 'hrms:sync-permission-matrix {--dry-run : إنشاء الصلاحيات الجديدة فقط بدون حذف}';
 
-    protected $description = 'ترحيل صلاحيات الإضافة/التعديل/الحذف العامة إلى صلاحيات كل صفحة في الجدول الجديد';
+    protected $description = 'حذف الصلاحيات القديمة وبناء صلاحيات كل بند في القائمة من الصفر';
 
     public function handle(): int
     {
-        $dry = (bool) $this->option('dry-run');
-        $this->info($dry ? 'تجربة بدون حفظ...' : 'جاري ترحيل الصلاحيات...');
+        if ($this->option('dry-run')) {
+            HrmsPermission::ensureActionPermissions();
+            $this->comment('تم إنشاء الصلاحيات الجديدة فقط. بدون --dry-run تُحذف القديمة.');
 
-        $result = HrmsPermission::syncLegacyAssignments($dry);
-
-        $this->info('مستخدمون تم تحديثهم: '.$result['users']);
-        $this->info('صلاحيات صفحة أُضيفت: '.$result['attached']);
-
-        if ($dry) {
-            $this->comment('لم يُحفظ شيء. شغّل الأمر بدون --dry-run للتنفيذ.');
-        } else {
-            $this->comment('الصلاحيات القديمة لم تُحذف. الجدول الجديد يعكس ما كان عند كل مستخدم.');
+            return self::SUCCESS;
         }
+
+        $this->warn('سيتم حذف كل صلاحية ليست في جدول البنود الجديد.');
+        $result = HrmsPermission::rebuildFromScratch();
+        $this->info('صلاحيات النظام الجديد: '.$result['kept']);
+        $this->info('مستخدمون: '.$result['users']);
+        $this->comment('حسابات الأدمن حصلت على كل الصلاحيات. باقي المستخدمين احتفظوا بعرض الصفحات التي كانت لديهم.');
 
         return self::SUCCESS;
     }

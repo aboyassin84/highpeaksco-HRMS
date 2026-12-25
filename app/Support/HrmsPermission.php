@@ -58,6 +58,14 @@ class HrmsPermission
     {
         $hasGroup = \Illuminate\Support\Facades\Schema::hasColumn('permissions', 'group_name');
         foreach (self::catalog() as $group) {
+            if (!empty($group['module'])) {
+                $module = ['name' => $group['module']];
+                if ($hasGroup) {
+                    Permission::firstOrCreate($module, ['group_name' => $group['name']]);
+                } else {
+                    Permission::firstOrCreate($module);
+                }
+            }
             foreach ($group['pages'] ?? [] as $page) {
                 foreach ($page['actions'] as $action) {
                     $payload = ['name' => self::actionPermissionName($page['name'], $action)];
@@ -89,134 +97,83 @@ class HrmsPermission
     }
 
     /**
-     * Expand old global add/edit/delete/print into per-page matrix permissions
-     * without removing anything. Safe to run more than once.
+     * Wipe legacy permissions and keep only the per-page matrix.
+     * Admins get every new permission. Other users keep matching screen/module view names only.
      */
-    public static function syncLegacyAssignments(bool $dryRun = false): array
+    public static function rebuildFromScratch(): array
     {
         self::ensureActionPermissions();
 
-        if (\Illuminate\Support\Facades\Schema::hasColumn('permissions', 'group_name')) {
-            Permission::query()
-                ->where(function ($q) {
-                    $q->where('name', 'شفرات الموبايل')
-                        ->orWhere('name', 'like', 'شفرات الموبايل|%');
-                })
-                ->update(['group_name' => 'إدارة الأصول']);
+        $keepNames = self::usedNames();
+        if (!in_array('الصلاحيات', $keepNames, true)) {
+            $keepNames[] = 'الصلاحيات';
         }
 
-        $byName = Permission::all()->keyBy('name');
-        $globals = [
-            'إضافة' => 'create',
-            'تعديل' => 'edit',
-            'حذف' => 'delete',
-            'طباعة' => 'print',
-        ];
-        $viewImplies = [
-            'طباعة المرتبات' => ['print'],
-            'اعتماد دفعة' => ['approve'],
-            'اعتمادات الدفعات' => ['approve'],
-        ];
-        $legacy = [
-            'تعيين و تسليم شفرات' => [['شفرات الموبايل', 'create'], ['شفرات الموبايل', 'edit']],
-            'إضافة و تعديل المولد' => [['المولدات و الخلاطات', 'create'], ['المولدات و الخلاطات', 'edit']],
-            'إضافة و تعديل العقود' => [['عقود العمل', 'create'], ['عقود العمل', 'edit']],
-            'إضافة و تعديل الاجازات' => [['طلبات الأجازات', 'create'], ['طلبات الأجازات', 'edit']],
-            'تعديل حضور و انصراف' => [['الحضور و الانصراف', 'edit']],
-            'حفظ الحضور الجماعي' => [['الحضور و الانصراف', 'create']],
-            'حذف حضور و انصراف' => [['الحضور و الانصراف', 'delete']],
-            'اعتماد الاضافي' => [['تسجيل الإضافي اليومي', 'approve']],
-            'اعتماد الإضافي اليومي' => [['تسجيل الإضافي اليومي', 'approve']],
-            'تعديل اعتماد الإضافي اليومي' => [['تسجيل الإضافي اليومي', 'edit']],
-            'طباعة الاعتماد الجزئي' => [['اعتمادات الدفعات', 'print']],
-            'تعديل الشهور المقفلة' => [['إدارة الشهور المقفلة', 'edit']],
+        $aliases = [
+            'إدارة الملاحظات' => ['ملاحظات'],
+            'سكن الشركة' => ['سكن الشركة', 'إدارة سكن الموظفين'],
+            'عقود العمل' => ['عقود العمل', 'إدارة تحت التدريب'],
+            'المسميات الوظيفية' => ['المسميات الوظيفية', 'تقرير الوظائف'],
+            'منظومة' => ['منظومة', 'إظهار المرتبات في البوابة', 'طلبات بوابة الموظفين', 'إشعارات البوابة', 'لائحة الشركة في البوابة'],
         ];
 
-        $assetEditScreens = [];
-        foreach (self::catalog() as $group) {
-            if (($group['name'] ?? '') !== 'إدارة الأصول') {
-                continue;
-            }
-            foreach ($group['pages'] ?? [] as $page) {
-                if (in_array('edit', $page['actions'], true)) {
-                    $assetEditScreens[] = $page['name'];
-                }
-            }
+        $keepIds = Permission::whereIn('name', $keepNames)->pluck('id');
+        if ($keepIds->count() < 20) {
+            throw new \RuntimeException('كتالوج الصلاحيات غير مكتمل. تم إيقاف الحذف.');
         }
-
-        $attached = 0;
-        $usersTouched = 0;
         $users = \App\Models\User::with('permissions')->get();
-
+        $restore = [];
         foreach ($users as $user) {
             $owned = $user->permissions->pluck('name')->all();
-            $wanted = [];
-
-            foreach (self::catalog() as $group) {
-                foreach ($group['pages'] ?? [] as $page) {
-                    $screen = $page['name'];
-                    if (!in_array($screen, $owned, true)) {
-                        continue;
-                    }
-                    foreach ($page['actions'] as $action) {
-                        if ($action === 'view') {
-                            continue;
-                        }
-                        foreach ($globals as $globalName => $globalAction) {
-                            if ($globalAction === $action && in_array($globalName, $owned, true)) {
-                                $wanted[] = self::actionPermissionName($screen, $action);
-                            }
-                        }
-                        if ($action === 'export' && in_array('طباعة', $owned, true)) {
-                            $wanted[] = self::actionPermissionName($screen, $action);
-                        }
-                    }
-                    foreach ($viewImplies[$screen] ?? [] as $implied) {
-                        $wanted[] = self::actionPermissionName($screen, $implied);
-                    }
+            $names = array_values(array_intersect($owned, $keepNames));
+            foreach ($aliases as $old => $news) {
+                if (in_array($old, $owned, true)) {
+                    $names = array_merge($names, $news);
                 }
             }
-
-            if (in_array('تعديل الأصول', $owned, true)) {
-                foreach ($assetEditScreens as $screen) {
-                    if (in_array($screen, $owned, true)) {
-                        $wanted[] = self::actionPermissionName($screen, 'edit');
-                    }
-                }
-            }
-
-            foreach ($legacy as $oldName => $pairs) {
-                if (!in_array($oldName, $owned, true)) {
-                    continue;
-                }
-                foreach ($pairs as [$screen, $action]) {
-                    $wanted[] = self::actionPermissionName($screen, $action);
-                }
-            }
-
-            $ids = [];
-            foreach (array_unique($wanted) as $name) {
-                $perm = $byName->get($name);
-                if (!$perm || $user->permissions->contains('id', $perm->id)) {
-                    continue;
-                }
-                $ids[] = $perm->id;
-            }
-
-            if (!$ids) {
-                continue;
-            }
-            $usersTouched++;
-            $attached += count($ids);
-            if (!$dryRun) {
-                $user->permissions()->attach($ids);
-            }
+            $restore[$user->id] = array_values(array_unique($names));
         }
 
+        \Illuminate\Support\Facades\DB::transaction(function () use ($keepIds, $keepNames, $users, $restore) {
+            \Illuminate\Support\Facades\DB::table('permission_user')
+                ->whereNotIn('permission_id', $keepIds)
+                ->delete();
+
+            Permission::whereNotIn('id', $keepIds)->delete();
+
+            $allIds = Permission::whereIn('name', $keepNames)->pluck('id');
+            $byName = Permission::whereIn('name', $keepNames)->get()->keyBy('name');
+
+            foreach ($users as $user) {
+                if ($user->role === 'admin') {
+                    $user->permissions()->sync($allIds->all());
+                    continue;
+                }
+                $ids = [];
+                foreach ($restore[$user->id] ?? [] as $name) {
+                    if ($byName->has($name)) {
+                        $ids[] = $byName->get($name)->id;
+                    }
+                }
+                $ids = array_values(array_unique($ids));
+                $user->permissions()->sync($ids);
+            }
+        });
+
         return [
-            'attached' => $attached,
-            'users' => $usersTouched,
-            'dry_run' => $dryRun,
+            'kept' => count($keepNames),
+            'users' => $users->count(),
         ];
+    }
+
+    public static function syncLegacyAssignments(bool $dryRun = false): array
+    {
+        if ($dryRun) {
+            self::ensureActionPermissions();
+
+            return ['attached' => 0, 'users' => 0, 'dry_run' => true];
+        }
+
+        return self::rebuildFromScratch();
     }
 }

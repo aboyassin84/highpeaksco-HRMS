@@ -120,6 +120,8 @@
                         <li><a class="dropdown-item {{ Route::is('job_titles.index') ? 'active' : '' }}" href="{{ route('job_titles.index') }}">
                             <i class="fas fa-id-card me-2" style="color:#67e8f9;"></i> المسميات الوظيفية
                         </a></li>
+                    @endcan
+                    @can('تقرير الوظائف')
                         <li><a class="dropdown-item {{ Route::is('reports.job-title-manpower') ? 'active' : '' }}" href="{{ route('reports.job-title-manpower') }}">
                             <i class="fas fa-diagram-project me-2" style="color:#34d399;"></i> تقرير الوظائف
                         </a></li>
@@ -152,6 +154,8 @@
                         <li><a class="dropdown-item {{ Route::is('contracts.manage') ? 'active' : '' }}" href="{{ route('contracts.manage') }}">
                             <i class="fas fa-file-signature me-2" style="color:#818cf8;"></i> إدارة العقود
                         </a></li>
+                    @endcan
+                    @can('إدارة تحت التدريب')
                         <li><a class="dropdown-item {{ Route::is('monthly.recruitment') ? 'active' : '' }}" href="{{ route('monthly.recruitment') }}">
                             <i class="fas fa-user-graduate me-2" style="color:#2dd4bf;"></i> إدارة تحت التدريب
                         </a></li>
@@ -485,30 +489,38 @@
                     <span class="sidebar-text">بوابة الموظفين</span>
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="employeePortalDropdown">
+                    @can('إظهار المرتبات في البوابة')
                     <li>
                         <a class="dropdown-item {{ Route::is('portal-salary-release.*') ? 'active' : '' }}"
                            href="{{ route('portal-salary-release.index') }}">
                             <i class="fas fa-mobile-screen me-2" style="color:#60a5fa;"></i> إظهار المرتبات في البوابة
                         </a>
                     </li>
+                    @endcan
+                    @can('طلبات بوابة الموظفين')
                     <li>
                         <a class="dropdown-item {{ Route::is('portal-employee-requests.*') ? 'active' : '' }}"
                            href="{{ route('portal-employee-requests.index') }}">
                             <i class="fas fa-inbox me-2" style="color:#fbbf24;"></i> طلبات بوابة الموظفين
                         </a>
                     </li>
+                    @endcan
+                    @can('إشعارات البوابة')
                     <li>
                         <a class="dropdown-item {{ Route::is('portal-notifications.*') ? 'active' : '' }}"
                            href="{{ route('portal-notifications.index') }}">
                             <i class="fas fa-bell me-2" style="color:#34d399;"></i> إشعارات البوابة
                         </a>
                     </li>
+                    @endcan
+                    @can('لائحة الشركة في البوابة')
                     <li>
                         <a class="dropdown-item {{ Route::is('portal-bylaws.*') ? 'active' : '' }}"
                            href="{{ route('portal-bylaws.edit') }}">
                             <i class="fas fa-book me-2" style="color:#a78bfa;"></i> لائحة الشركة في البوابة
                         </a>
                     </li>
+                    @endcan
                 </ul>
             </li>
         @endcan
@@ -540,7 +552,7 @@
                             <i class="fas fa-building me-2" style="color:#7dd3fc;"></i> سكن الشركة
                         </a></li>
                     @endcan
-                    @can('سكن الشركة')
+                    @can('إدارة سكن الموظفين')
                         <li><a class="dropdown-item {{ Route::is('Employee_housing.index') ? 'active' : '' }}" href="{{ route('Employee_housing.index') }}">
                             <i class="fas fa-bed me-2" style="color:#67e8f9;"></i> إدارة سكن الموظفين  
                         </a></li>
