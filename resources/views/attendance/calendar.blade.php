@@ -8,9 +8,8 @@
         <div class="ac-hero-brand">
             <img src="{{ asset('img/color_logoo.jpg') }}" alt="{{ config('app.company_name') }}">
             <div>
-                <p>الحضور والانصراف</p>
                 <h1>تقويم استكمال الحضور</h1>
-                <span>اختر المشروع والموظف والشهر، ثم سجّل الأيام التي بلا حضور أو انصراف.</span>
+                <p>سجّل الأيام الناقصة بعد اختيار المشروع والموظف والشهر</p>
             </div>
         </div>
         <div class="ac-legend">
@@ -59,22 +58,24 @@
             @endforeach
         </div>
         <div class="ac-summary" id="acSummary"></div>
-        <div class="ac-times" id="acTimes">
-            <label>الحضور
-                <input type="time" id="acIn">
+        <div class="ac-row">
+            <div class="ac-times" id="acTimes">
+                <label>الحضور
+                    <input type="time" id="acIn">
+                </label>
+                <label>الانصراف
+                    <input type="time" id="acOut">
+                </label>
+            </div>
+            <label class="ac-note">ملاحظة
+                <input type="text" id="acNotes" class="form-control" placeholder="اختياري لكل الأيام المحددة">
             </label>
-            <label>الانصراف
-                <input type="time" id="acOut">
-            </label>
+            <div class="ac-panel-actions">
+                <button type="button" class="ac-ghost" id="acClear">إلغاء التحديد</button>
+                <button type="button" class="ac-btn" id="acSave">حفظ الأيام المحددة</button>
+            </div>
         </div>
-        <label class="ac-note">ملاحظة
-            <input type="text" id="acNotes" class="form-control" placeholder="اختياري لكل الأيام المحددة">
-        </label>
-        <div class="ac-panel-actions">
-            <button type="button" class="ac-ghost" id="acClear">إلغاء التحديد</button>
-            <button type="button" class="ac-btn" id="acSave">حفظ الأيام المحددة</button>
-        </div>
-        <p class="ac-hint">مثال: اختر «حاضر» وانقر 7 أيام، ثم «أجازة بمرتب» ويومين، ثم «غائب» و3 أيام — ثم احفظ مرة واحدة. انقر اليوم مرة أخرى لإلغاء تحديده.</p>
+        <p class="ac-hint">اختر الحالة ثم انقر الأيام الناقصة. انقر اليوم مرة أخرى لإلغاء تحديده، ثم احفظ مرة واحدة.</p>
     </aside>
 
     <div id="acCalendar" class="ac-cal" hidden></div>
@@ -82,26 +83,38 @@
 </div>
 
 <style>
-.card:has(.ac-page){background:transparent;border:none;box-shadow:none}
-.ac-page{max-width:1100px;margin:0 auto;padding-bottom:40px}
-.ac-hero{display:flex;justify-content:space-between;gap:16px;align-items:center;background:linear-gradient(135deg,#0f2744,#1e3a8a 60%,#c9a84c);color:#fff;border-radius:22px;padding:20px 22px;margin-bottom:14px}
-.ac-hero-brand{display:flex;gap:12px;align-items:center}
-.ac-hero-brand img{width:60px;height:60px;object-fit:contain;background:#fff;border-radius:14px;padding:5px}
-.ac-hero h1{margin:0;font-size:1.4rem}
-.ac-hero p{margin:0 0 4px;color:#fde68a;font-size:.78rem}
-.ac-hero span{display:block;max-width:460px;color:rgba(255,255,255,.82);font-size:.9rem}
-.ac-legend{display:flex;gap:6px;flex-wrap:wrap}
-.ac-legend em{font-style:normal;border-radius:999px;padding:4px 10px;font-size:.75rem;font-weight:800;background:rgba(255,255,255,.15)}
+body:has(.ac-page) main.py-5{padding-top:4px;padding-bottom:12px}
+body:has(.ac-page) main > .container.mt-4{
+    max-width:100%!important;
+    width:100%!important;
+    padding-inline:10px!important;
+    margin-top:0!important;
+}
+body:has(.ac-page) main > .container > .row{margin:0}
+body:has(.ac-page) main > .container > .row > [class*="col-"]{padding:0}
+.card:has(.ac-page){background:transparent;border:none;box-shadow:none;padding:0}
+.ac-page{width:100%;max-width:none;margin:0;padding:0 0 20px}
+.ac-hero{display:flex;justify-content:space-between;gap:12px;align-items:center;background:linear-gradient(135deg,#0f2744,#1e3a8a 58%,#c9a84c);color:#fff;border-radius:16px;padding:12px 16px;margin-bottom:10px}
+.ac-hero-brand{display:flex;gap:10px;align-items:center;min-width:0}
+.ac-hero-brand img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:10px;padding:4px;flex:0 0 auto}
+.ac-hero h1{margin:0;font-size:1.2rem;line-height:1.3;white-space:nowrap}
+.ac-hero p{margin:2px 0 0;color:rgba(255,255,255,.82);font-size:.82rem;line-height:1.4}
+.ac-legend{display:flex;gap:6px;flex-wrap:nowrap;flex:0 0 auto}
+.ac-legend em{font-style:normal;border-radius:999px;padding:4px 10px;font-size:.72rem;font-weight:800;background:rgba(255,255,255,.16);white-space:nowrap}
+.ac-legend em.is-miss{background:#fb923c}
+.ac-legend em.is-ok{background:#16a34a}
+.ac-legend em.is-off{background:#6366f1}
 .ac-legend em.is-pick{background:#2563eb}
-.ac-filters{display:grid;grid-template-columns:1.3fr 1.3fr .8fr auto;gap:10px;background:#fff;border:1px solid #e6edf5;border-radius:18px;padding:14px;margin-bottom:14px;align-items:end}
-.ac-filters label{display:grid;gap:6px;font-size:.8rem;color:#64748b;font-weight:700}
+.ac-filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.4fr) 170px auto;gap:8px;background:#fff;border:1px solid #e6edf5;border-radius:14px;padding:10px 12px;margin-bottom:10px;align-items:end}
+.ac-filters label{display:grid;gap:4px;font-size:.75rem;color:#64748b;font-weight:700;margin:0}
 .ac-filters .select2-container{width:100%!important}
-.ac-btn{background:#0f2744;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:800;height:42px}
-.ac-ghost{background:#e2e8f0;border:0;border-radius:12px;padding:10px 14px;font-weight:700}
-.ac-meta{background:#fff;border:1px solid #e6edf5;border-radius:14px;padding:10px 14px;margin-bottom:12px;display:flex;gap:14px;flex-wrap:wrap}
-.ac-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;background:#fff;border:1px solid #e6edf5;border-radius:18px;padding:12px}
-.ac-wd{text-align:center;color:#64748b;font-size:.78rem;font-weight:800;padding:4px}
-.ac-day{min-height:92px;border:1px solid #e8eef5;border-radius:14px;padding:8px;background:#f8fafc;position:relative;user-select:none;-webkit-user-select:none}
+.ac-filters .form-control,.ac-filters .form-select{height:40px}
+.ac-btn{background:#0f2744;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:800;height:40px;white-space:nowrap}
+.ac-ghost{background:#e2e8f0;border:0;border-radius:10px;padding:8px 12px;font-weight:700;height:40px}
+.ac-meta{background:#fff;border:1px solid #e6edf5;border-radius:12px;padding:8px 12px;margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.ac-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;background:#fff;border:1px solid #e6edf5;border-radius:14px;padding:10px}
+.ac-wd{text-align:center;color:#64748b;font-size:.75rem;font-weight:800;padding:2px}
+.ac-day{min-height:78px;border:1px solid #e8eef5;border-radius:12px;padding:6px;background:#f8fafc;position:relative;user-select:none;-webkit-user-select:none}
 .ac-day.out{opacity:.35;pointer-events:none}
 .ac-day.is-miss{background:#fff7ed;border-color:#fdba74;cursor:pointer}
 .ac-day.is-ok{background:#ecfdf5;border-color:#86efac}
@@ -117,16 +130,16 @@
 .ac-day.pick-sick_leave{background:#e0f2fe;border:2px solid #0284c7;box-shadow:0 0 0 3px rgba(2,132,199,.25)}
 .ac-day.pick-unpaid_leave{background:#e2e8f0;border:2px solid #475569;box-shadow:0 0 0 3px rgba(71,85,105,.2)}
 .ac-day.pick-on_mission{background:#dbeafe;border:2px solid #2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
-.ac-day b{display:block;font-size:1.05rem}
-.ac-day small{display:block;margin-top:4px;font-size:.72rem;font-weight:700}
-.ac-empty{background:#f8fafc;border-radius:14px;padding:18px;text-align:center;color:#64748b}
-.ac-panel{margin:0 0 14px;background:#fff;border:1px solid #e6edf5;border-radius:20px;padding:18px;display:grid;gap:12px;box-shadow:0 12px 28px rgba(15,23,42,.06)}
+.ac-day b{display:block;font-size:1rem}
+.ac-day small{display:block;margin-top:3px;font-size:.7rem;font-weight:700}
+.ac-empty{background:#f8fafc;border-radius:12px;padding:14px;text-align:center;color:#64748b;margin:0}
+.ac-panel{margin:0 0 10px;background:#fff;border:1px solid #e6edf5;border-radius:14px;padding:12px;display:grid;gap:8px}
 .ac-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.ac-panel-head p{margin:0;color:#0f766e;font-size:.78rem;font-weight:800}
-.ac-panel-head h2{margin:2px 0 0;font-size:1.05rem}
-.ac-panel-head strong{background:#0f2744;color:#fff;border-radius:999px;padding:6px 12px}
-.ac-brushes{display:flex;flex-wrap:wrap;gap:8px}
-.ac-brush{border:1px solid #e2e8f0;background:#f8fafc;border-radius:999px;padding:8px 12px;font-weight:800;font-size:.82rem;cursor:pointer}
+.ac-panel-head p{margin:0;color:#0f766e;font-size:.72rem;font-weight:800}
+.ac-panel-head h2{margin:0;font-size:.95rem}
+.ac-panel-head strong{background:#0f2744;color:#fff;border-radius:999px;padding:4px 10px;font-size:.8rem}
+.ac-brushes{display:flex;flex-wrap:wrap;gap:6px}
+.ac-brush{border:1px solid #e2e8f0;background:#f8fafc;border-radius:999px;padding:6px 10px;font-weight:800;font-size:.78rem;cursor:pointer}
 .ac-brush.is-on{color:#fff;border-color:transparent}
 .ac-brush.st-present.is-on{background:#16a34a}
 .ac-brush.st-late.is-on{background:#ea580c}
@@ -136,16 +149,29 @@
 .ac-brush.st-sick_leave.is-on{background:#0284c7}
 .ac-brush.st-unpaid_leave.is-on{background:#475569}
 .ac-brush.st-on_mission.is-on{background:#2563eb}
-.ac-summary{display:flex;flex-wrap:wrap;gap:8px}
-.ac-summary span{border-radius:999px;padding:6px 10px;font-size:.8rem;font-weight:800}
-.ac-times{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f8fafc;border:1px solid #e8eef5;border-radius:14px;padding:12px}
-.ac-times label,.ac-note{display:grid;gap:6px;font-size:.8rem;font-weight:700;color:#475569}
-.ac-times input,.ac-note input{height:42px;border:1px solid #cfd8e3;border-radius:12px;padding:0 12px;text-align:center;font-weight:700}
-.ac-panel-actions{display:flex;justify-content:flex-end;gap:8px}
-.ac-hint{margin:0;color:#64748b;font-size:.82rem}
+.ac-summary{display:flex;flex-wrap:wrap;gap:6px}
+.ac-summary span{border-radius:999px;padding:4px 8px;font-size:.75rem;font-weight:800;background:#f1f5f9}
+.ac-row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.ac-note{flex:1 1 240px;min-width:180px}
+.ac-times{flex:0 1 280px}
+.ac-times{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f8fafc;border:1px solid #e8eef5;border-radius:12px;padding:8px}
+.ac-times[hidden]{display:none!important}
+.ac-times label,.ac-note{display:grid;gap:4px;font-size:.75rem;font-weight:700;color:#475569;margin:0}
+.ac-times input,.ac-note input{height:40px;border:1px solid #cfd8e3;border-radius:10px;padding:0 10px;text-align:center;font-weight:700}
+.ac-panel-actions{display:flex;justify-content:flex-end;gap:6px;align-items:center}
+.ac-hint{margin:0;color:#94a3b8;font-size:.75rem}
 .hrms-swal-list{text-align:right;padding:0;margin:12px 0 0;list-style:none}
 .hrms-swal-list li{background:#f8fafc;border:1px solid #e6edf5;border-radius:10px;padding:8px 12px;margin-bottom:6px;font-weight:700}
-@media(max-width:900px){.ac-filters{grid-template-columns:1fr}.ac-cal{grid-template-columns:repeat(7,minmax(0,1fr))}.ac-day{min-height:72px;padding:6px}}
+@media(max-width:1100px){
+    .ac-hero{flex-wrap:wrap}
+    .ac-hero h1{white-space:normal}
+    .ac-legend{flex-wrap:wrap}
+    .ac-filters{grid-template-columns:1fr}
+    .ac-row{display:flex}
+    .ac-panel-actions{justify-content:stretch}
+    .ac-panel-actions .ac-btn,.ac-panel-actions .ac-ghost{flex:1}
+}
+@media(max-width:900px){.ac-cal{grid-template-columns:repeat(7,minmax(0,1fr))}.ac-day{min-height:64px;padding:5px}}
 </style>
 
 @endsection
