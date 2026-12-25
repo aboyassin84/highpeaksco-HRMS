@@ -1,5 +1,16 @@
 window.$ = window.jQuery;
 
+(function () {
+    var lite = false;
+    try {
+        lite = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) lite = true;
+        if ((navigator.hardwareConcurrency || 8) <= 4 && window.matchMedia('(hover: none)').matches) lite = true;
+    } catch (e) {}
+    document.documentElement.classList.add(lite ? 'hrms-lite-motion' : 'hrms-ok-motion');
+})();
+
 console.log ("app.js تم تحميله بنجاح!");
 
 $(document).ready(function () {

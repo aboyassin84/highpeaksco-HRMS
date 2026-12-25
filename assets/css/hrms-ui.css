@@ -889,20 +889,20 @@ select.tomselected + .select2-container,
     }
 }
 
-/* ===== Modals ===== */
+/* ===== Modals (GPU-only, no blur/scale — those stutter on many browsers) ===== */
 .modal-backdrop {
-    background: rgba(8, 22, 40, 0.55) !important;
-    backdrop-filter: blur(8px);
+    background: rgba(8, 22, 40, 0.58) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
-.modal-backdrop.show { opacity: 1 !important; }
+.modal.fade { transition: opacity .12s linear; }
 .modal.fade .modal-dialog {
-    transform: translateY(28px) scale(0.94);
-    opacity: 0;
-    transition: transform .38s cubic-bezier(.22, 1, .36, 1), opacity .28s ease;
+    transform: translate3d(0, 12px, 0);
+    opacity: 1;
+    transition: transform .18s cubic-bezier(.2, .7, .2, 1);
 }
 .modal.show .modal-dialog {
-    transform: translateY(0) scale(1);
-    opacity: 1;
+    transform: translate3d(0, 0, 0);
 }
 .modal-content {
     border: 0 !important;
@@ -969,8 +969,15 @@ select.tomselected + .select2-container,
 }
 
 .swal2-backdrop-show {
-    backdrop-filter: blur(8px);
-    background: rgba(8, 22, 40, 0.55) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(8, 22, 40, 0.58) !important;
+}
+.swal2-show {
+    animation: hrmsModalIn .18s cubic-bezier(.2, .7, .2, 1) !important;
+}
+.swal2-hide {
+    animation: none !important;
 }
 .swal2-popup {
     border-radius: 22px !important;
@@ -1001,17 +1008,39 @@ select.tomselected + .select2-container,
 
 .table-modal-overlay,
 .drafts-modal-overlay {
-    backdrop-filter: blur(8px);
-    background: rgba(8, 22, 40, 0.55) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(8, 22, 40, 0.58) !important;
 }
 .table-modal,
 .drafts-modal {
     border-radius: 22px !important;
     overflow: hidden;
     box-shadow: 0 32px 80px rgba(10, 47, 82, 0.32) !important;
-    animation: hrmsModalIn .38s cubic-bezier(.22, 1, .36, 1);
+    animation: hrmsModalIn .18s cubic-bezier(.2, .7, .2, 1);
 }
 @keyframes hrmsModalIn {
-    from { transform: translateY(28px) scale(0.94); opacity: 0; }
-    to { transform: translateY(0) scale(1); opacity: 1; }
+    from { transform: translate3d(0, 12px, 0); }
+    to { transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal.fade,
+    .modal.fade .modal-dialog,
+    .table-modal,
+    .drafts-modal,
+    .swal2-show {
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
+    }
+}
+html.hrms-lite-motion .modal.fade,
+html.hrms-lite-motion .modal.fade .modal-dialog,
+html.hrms-lite-motion .table-modal,
+html.hrms-lite-motion .drafts-modal,
+html.hrms-lite-motion .swal2-show {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
 }
