@@ -18,6 +18,12 @@
                     <span class="sidebar-text">الحضور والانصراف</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Route::is('attendance.calendar') ? 'active' : '' }}" href="{{ route('attendance.calendar') }}">
+                    <i class="fas fa-calendar-days me-2" style="color:#c9a84c;"></i>
+                    <span class="sidebar-text">تقويم استكمال الحضور</span>
+                </a>
+            </li>
         @endcan
         @canany(['ملاحظات', 'إدارة الملاحظات'])
             @php

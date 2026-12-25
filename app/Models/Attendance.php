@@ -36,7 +36,8 @@ class Attendance extends Model
         'early_leave' => 'انصراف مبكر',
         'leave' => 'أجازة بمرتب',
         'sick_leave' => 'إجازة مرضية',
-        'unpaid_leave' => 'إجازة بدون مرتب'
+        'unpaid_leave' => 'إجازة بدون مرتب',
+        'on_mission' => 'مهمة بالخارج',
     ];
     
     return $statuses[$status] ?? $status;

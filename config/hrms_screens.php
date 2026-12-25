@@ -7,7 +7,7 @@ return [
             'icon' => 'fa-fingerprint',
             'module' => null,
             'pages' => [
-                ['name' => 'الحضور و الانصراف', 'label' => 'الحضور والانصراف', 'icon' => 'fa-fingerprint', 'actions' => ['view', 'create', 'edit', 'delete', 'print'], 'routes' => ['attendances.*']],
+                ['name' => 'الحضور و الانصراف', 'label' => 'الحضور والانصراف', 'icon' => 'fa-fingerprint', 'actions' => ['view', 'create', 'edit', 'delete', 'print'], 'routes' => ['attendances.*', 'attendance.calendar', 'attendance.calendar.*']],
                 ['name' => 'ملاحظات', 'icon' => 'fa-sticky-note', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['task-notes.*']],
                 ['name' => 'إدارة المذكرات', 'icon' => 'fa-clipboard-list', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['memos.*']],
                 ['name' => 'تنبيهات الحركة اليومية', 'icon' => 'fa-truck-fast', 'actions' => ['view'], 'routes' => ['daily-movement-alerts.*']],

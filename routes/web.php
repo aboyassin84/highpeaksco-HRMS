@@ -24,6 +24,7 @@ use App\Http\Controllers\EmployeeDossierController;
 use App\Http\Controllers\EmployeeCommitmentController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceCalendarController;
 use App\Http\Controllers\ReportController;
 // use App\Http\Controllers\PenaltyBonusController;
 use App\Http\Controllers\ShiftController;
@@ -339,7 +340,11 @@ Route::prefix('contracts')->name('contracts.')->middleware(['auth'])->group(func
 // });
 
     // إدارة الحضور
-    
+    Route::get('/attendance/calendar', [AttendanceCalendarController::class, 'index'])->name('attendance.calendar');
+    Route::get('/attendance/calendar/employees', [AttendanceCalendarController::class, 'employees'])->name('attendance.calendar.employees');
+    Route::get('/attendance/calendar/data', [AttendanceCalendarController::class, 'data'])->name('attendance.calendar.data');
+    Route::post('/attendance/calendar', [AttendanceCalendarController::class, 'store'])->name('attendance.calendar.store');
+
     // روت لعدد الحضور فى اليوم
     Route::get('/attendances/daily-count', [AttendanceController::class, 'getDailyAttendanceCount'])->name('attendances.dailyCount');
         // التقرير العام الملخص
