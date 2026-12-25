@@ -25,7 +25,8 @@ class ImpersonationController extends Controller
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($inner) use ($q) {
                     $inner->where('name', 'like', '%'.$q.'%')
-                        ->orWhere('email', 'like', '%'.$q.'%');
+                        ->orWhere('email', 'like', '%'.$q.'%')
+                        ->orWhere('arabic_name', 'like', '%'.$q.'%');
                 });
             })
             ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")

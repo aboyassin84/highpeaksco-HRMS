@@ -26,7 +26,7 @@
                 id="name"
                 name="name"
                 class="form-control"
-                value="{{ old('name', $user->name) }}"
+                value="{{ old('name', $user->account_name) }}"
                 required
                 autofocus
                 autocomplete="name"

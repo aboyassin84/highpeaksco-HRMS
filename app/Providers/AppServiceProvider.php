@@ -27,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
 
             ViewOnly::ensurePermission();
 
+            if (Schema::hasTable('users')) {
+                \App\Models\User::ensureArabicNameColumn();
+            }
+
             View::composer('*', function ($view) {
                 $impersonating = !app()->runningInConsole() && Impersonation::active();
                 $view->with('impersonating', $impersonating);

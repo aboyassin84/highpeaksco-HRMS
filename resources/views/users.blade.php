@@ -56,6 +56,7 @@
                                 <tr>
                                     <th class="text-center text-white">#</th>
                                     <th class="text-center text-white">الاسم</th>
+                                    <th class="text-center text-white">الاسم العربي</th>
                                     <th class="text-center text-white">البريد الإلكتروني</th>
                                     <th class="text-center text-white">الحالة</th>
                                     <th class="text-center text-white">إجراء</th>
@@ -75,7 +76,18 @@
                                         
                                         <td>
                                             <i class="fas fa-user-circle me-2 text-primary"></i>
-                                            {{ $user->name }}
+                                            {{ $user->account_name }}
+                                        </td>
+                                        <td>
+                                            <form action="{{ route('users.updateStatus', $user->id) }}" method="POST" class="d-flex gap-2 justify-content-center align-items-center">
+                                                @csrf
+                                                <input type="hidden" name="status" value="{{ $user->status == 'active' ? 'active' : 'inactive' }}">
+                                                <input type="text" name="arabic_name" class="form-control form-control-sm text-center" style="min-width: 160px;"
+                                                    value="{{ $user->arabic_name }}" placeholder="اكتب الاسم العربي">
+                                                <button type="submit" class="btn btn-sm btn-outline-success" title="حفظ الاسم العربي">
+                                                    <i class="fas fa-save"></i>
+                                                </button>
+                                            </form>
                                         </td>
                                         
                                         <td>
@@ -93,6 +105,7 @@
                                         <td>
                                             <form action="{{ route('users.updateStatus', $user->id) }}" method="POST">
                                                 @csrf
+                                                <input type="hidden" name="arabic_name" value="{{ $user->arabic_name }}">
                                                 <div class="d-flex gap-2 justify-content-center">
                                                     <select name="status" class="form-select form-select-sm" style="width: auto; min-width: 100px;">
                                                         <option value="active" {{ $user->status == 'active' ? 'selected' : '' }}>نشط</option>

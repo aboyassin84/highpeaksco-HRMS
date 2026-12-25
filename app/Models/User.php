@@ -6,6 +6,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -40,6 +41,35 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
     ];
+
+    public static function ensureArabicNameColumn(): void
+    {
+        static $ready = null;
+        if ($ready === true) {
+            return;
+        }
+        if (Schema::hasColumn('users', 'arabic_name')) {
+            $ready = true;
+            return;
+        }
+
+        Schema::table('users', function ($table) {
+            $table->string('arabic_name')->nullable();
+        });
+        $ready = true;
+    }
+
+    public function getAccountNameAttribute(): string
+    {
+        return (string) ($this->attributes['name'] ?? '');
+    }
+
+    public function getNameAttribute($value): string
+    {
+        $arabic = trim((string) ($this->attributes['arabic_name'] ?? ''));
+
+        return $arabic !== '' ? $arabic : (string) ($value ?? '');
+    }
 
     public function permissions()
     {

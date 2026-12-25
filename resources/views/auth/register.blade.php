@@ -21,6 +21,20 @@
             @enderror
         </div>
 
+        <div class="mb-3">
+            <label for="arabic_name" class="form-label">الاسم العربي</label>
+            <input
+                id="arabic_name"
+                type="text"
+                name="arabic_name"
+                class="form-control @error('arabic_name') is-invalid @enderror"
+                value="{{ old('arabic_name') }}"
+                autocomplete="name">
+            @error('arabic_name')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+
         <!-- Email Address -->
         <div class="mb-3">
             <label for="email" class="form-label">{{ __('Email') }}</label>
