@@ -823,8 +823,20 @@ $(document).ready(function () {
     if ($.fn.select2) {
         const originalSelect2 = $.fn.select2;
         $.fn.select2 = function (options) {
+            if (typeof options === 'string' && options === 'destroy') {
+                try {
+                    return originalSelect2.apply(this, arguments);
+                } catch (e) {
+                    this.removeClass('select2-hidden-accessible');
+                    this.next('.select2-container').remove();
+                    return this;
+                }
+            }
             if (options && typeof options === 'object' && this.hasClass('select2-hidden-accessible')) {
-                try { originalSelect2.call(this, 'destroy'); } catch (e) {}
+                try { originalSelect2.call(this, 'destroy'); } catch (e) {
+                    this.removeClass('select2-hidden-accessible');
+                    this.next('.select2-container').remove();
+                }
             }
             return originalSelect2.apply(this, arguments);
         };
@@ -859,9 +871,15 @@ $(document).ready(function () {
     }
 
     function hrmsDestroySelect2($el) {
-        if ($el.hasClass('select2-hidden-accessible')) {
-            try { $el.select2('destroy'); } catch (e) {}
+        if (!$el || !$el.length) {
+            return;
         }
+        try {
+            if ($el.hasClass('select2-hidden-accessible')) {
+                $el.select2('destroy');
+            }
+        } catch (e) {}
+        $el.removeClass('select2-hidden-accessible');
         $el.next('.select2-container').remove();
     }
 

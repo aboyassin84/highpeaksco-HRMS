@@ -76,30 +76,44 @@
     </div>
 </div>
 
+@endsection
+
+@push('scripts')
 <script>
-(function () {
-    const optionsUrl = @json(route('fuel.diesel.options'));
-    let loading = false;
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof window.jQuery === 'undefined') {
+        return;
+    }
+    var $ = window.jQuery;
+    var optionsUrl = @json(route('fuel.diesel.options'));
+    var loading = false;
 
     function destroySelect2($el) {
-        if ($el.hasClass('select2-hidden-accessible')) {
-            try { $el.select2('destroy'); } catch (e) {}
+        if (!$el || !$el.length) {
+            return;
         }
+        try {
+            if ($el.hasClass('select2-hidden-accessible') && $.fn.select2) {
+                $el.select2('destroy');
+            }
+        } catch (e) {}
+        $el.removeClass('select2-hidden-accessible');
         $el.next('.select2-container').remove();
     }
 
-    function refreshSelect2($el) {
-        destroySelect2($el);
-        if (typeof window.hrmsRefreshSelects === 'function') {
-            window.hrmsRefreshSelects($el[0], true);
+    function initSelect2($el) {
+        if (!$.fn.select2) {
             return;
         }
         $el.select2({
             width: '100%',
-            dir: 'rtl',
+            dir: document.documentElement.getAttribute('dir') || 'rtl',
             placeholder: $el.data('placeholder') || 'اختر...',
             allowClear: true,
-            dropdownParent: $(document.body)
+            dropdownParent: $(document.body),
+            language: {
+                noResults: function () { return 'لا توجد نتائج'; }
+            }
         });
     }
 
@@ -108,17 +122,17 @@
         $el.empty();
         $el.append(new Option(placeholder, '', true, !selectedId));
         (items || []).forEach(function (item) {
-            const selected = selectedId && String(item.id) === String(selectedId);
+            var selected = selectedId && String(item.id) === String(selectedId);
             $el.append(new Option(makeLabel(item), item.id, false, selected));
         });
-        refreshSelect2($el);
+        initSelect2($el);
     }
 
     function loadDieselOptions(resetPerson) {
-        const projectId = $('#projectSelect').val();
-        const $people = $('#employeeSelect');
-        const $vehicles = $('#vehicleSelect');
-        const personId = resetPerson ? '' : $people.val();
+        var projectId = $('#projectSelect').val();
+        var $people = $('#employeeSelect');
+        var $vehicles = $('#vehicleSelect');
+        var personId = resetPerson ? '' : $people.val();
 
         if (!projectId) {
             fillSelect($people, [], function () { return ''; }, 'اختر الموظف / المدير...', '');
@@ -129,14 +143,14 @@
         loading = true;
         $.get(optionsUrl, { project_id: projectId, employee_id: personId || '' })
             .done(function (data) {
-                const people = data.people || [];
-                const vehicles = data.vehicles || [];
+                var people = data.people || [];
+                var vehicles = data.vehicles || [];
                 if (resetPerson) {
                     fillSelect(
                         $people,
                         people,
                         function (p) {
-                            let text = p.name || '';
+                            var text = p.name || '';
                             if (p.code) text += ' - ' + p.code;
                             if (p.type === 'board_member') text += ' (مدير)';
                             return text;
@@ -164,19 +178,17 @@
             });
     }
 
-    $(function () {
-        $('#projectSelect').on('change', function () {
-            if (loading) return;
-            loadDieselOptions(true);
-        });
-        $('#employeeSelect').on('change', function () {
-            if (loading) return;
-            loadDieselOptions(false);
-        });
-        if ($('#projectSelect').val()) {
-            loadDieselOptions(false);
-        }
+    $('#projectSelect').on('change', function () {
+        if (loading) return;
+        loadDieselOptions(true);
     });
-})();
+    $('#employeeSelect').on('change', function () {
+        if (loading) return;
+        loadDieselOptions(false);
+    });
+    if ($('#projectSelect').val()) {
+        loadDieselOptions(false);
+    }
+});
 </script>
-@endsection
+@endpush

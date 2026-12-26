@@ -1,9 +1,9 @@
-@extends('layouts.app')
-
+    @extends('layouts.app')
+    
 @section('title', 'ملف ' . $employee->name)
-
-@section('content')
-    @include('employees.partials.profile-view')
+    
+    @section('content')
+        @include('employees.partials.profile-view')
 @endsection
 
 @push('scripts')
