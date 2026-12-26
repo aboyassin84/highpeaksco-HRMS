@@ -27,11 +27,13 @@
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label">الموظف / المدير</label>
-                        <select name="employee_id" class="form-select" id="employeeSelect">
-                            <option value="">اختر الموظف أولاً...</option>
+                        <select name="employee_id" class="form-select" id="employeeSelect" required data-placeholder="ابحث بالاسم أو الرقم الوظيفي">
+                            <option value="">اختر الموظف / المدير...</option>
                             @foreach($employees as $employee)
-                                <option value="{{ $employee->id }}" {{ $selectedEmployeeId == $employee->id ? 'selected' : '' }}>
-                                    {{ $employee->name }} @if($employee instanceof \App\Models\BoardMember) (مدير) @endif
+                                <option value="{{ $employee->id }}" {{ (string) $selectedEmployeeId === (string) $employee->id ? 'selected' : '' }}>
+                                    {{ $employee->name }}
+                                    @if(!empty($employee->code)) - {{ $employee->code }} @endif
+                                    @if(($employee->type ?? '') === 'board_member') (مدير) @endif
                                 </option>
                             @endforeach
                         </select>
@@ -39,7 +41,7 @@
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label">السيارة</label>
-                        <select name="vehicle_id" class="form-select" required>
+                        <select name="vehicle_id" class="form-select" id="vehicleSelect" required data-placeholder="ابحث باسم السيارة أو رقم اللوحة">
                             <option value="">اختر السيارة...</option>
                             @foreach($vehicles as $vehicle)
                                 <option value="{{ $vehicle->id }}">

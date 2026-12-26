@@ -8,7 +8,9 @@ use App\Models\Employee;
 use App\Models\BoardMember;
 use App\Models\FuelRequest;
 use App\Models\FuelTransaction;
+use App\Models\VehicleAssignment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -309,62 +311,24 @@ class FuelController extends Controller
     // عرض صفحة طلب صرف الديزل
     public function dieselCreate(Request $request)
     {
-        $projectIds = Auth::user()->projects()->pluck('project_id')->toArray();
-        $projects = Project::with(['employees', 'boardMembers'])
-            ->whereIn('id', $projectIds)
+        $projectIds = Auth::user()->accessibleProjectIds();
+        $projects = Project::whereIn('id', $projectIds)
             ->orderBy('name')
             ->get();
 
-        $selectedProjectId = $request->project_id;
-        if ($selectedProjectId && !in_array((int) $selectedProjectId, array_map('intval', $projectIds))) {
+        $selectedProjectId = $request->project_id ? (int) $request->project_id : null;
+        if ($selectedProjectId && !Auth::user()->canAccessProject($selectedProjectId)) {
             $selectedProjectId = null;
         }
+
         $employees = collect();
         $vehicles = collect();
+        $selectedEmployeeId = $request->employee_id;
 
         if ($selectedProjectId) {
-            $employees = Employee::where('project_id', $selectedProjectId)
-                ->whereHas('vehicleAssignments', function ($q) {
-                    $q->whereNull('return_date')
-                        ->whereHas('vehicle', function ($vq) {
-                            $vq->where('fuel_type', 'diesel')
-                                ->where('status', 'active');
-                        });
-                })
-                ->with(['vehicleAssignments' => function ($q) {
-                    $q->whereNull('return_date')->with('vehicle');
-                }])
-                ->get();
-
-            $boardMembers = BoardMember::where('project_id', $selectedProjectId)
-                ->whereHas('vehicleAssignments', function ($q) {
-                    $q->whereNull('return_date')
-                        ->whereHas('vehicle', function ($vq) {
-                            $vq->where('fuel_type', 'diesel')
-                                ->where('status', 'active');
-                        });
-                })
-                ->with(['vehicleAssignments' => function ($q) {
-                    $q->whereNull('return_date')->with('vehicle');
-                }])
-                ->get();
-
-            $employees = $employees->merge($boardMembers);
-        }
-
-        $selectedEmployeeId = $request->employee_id;
-        if ($selectedEmployeeId && $selectedProjectId) {
-            $person = Employee::find($selectedEmployeeId) ?? BoardMember::find($selectedEmployeeId);
-            if ($person) {
-                $vehicles = $person->vehicleAssignments()
-                    ->whereNull('return_date')
-                    ->with('vehicle')
-                    ->get()
-                    ->pluck('vehicle')
-                    ->filter(function ($vehicle) {
-                        return $vehicle->fuel_type == 'diesel' && $vehicle->status == 'active';
-                    });
-            }
+            $employees = $this->dieselPeopleForProject($selectedProjectId);
+            $selectedEmployeeId = $this->normalizeDieselPersonKey($selectedEmployeeId, $selectedProjectId);
+            $vehicles = $this->dieselVehiclesForProject($selectedProjectId, $selectedEmployeeId);
         }
 
         return view('fuel.diesel.create', compact('projects', 'employees', 'vehicles', 'selectedProjectId', 'selectedEmployeeId'));
@@ -382,29 +346,30 @@ class FuelController extends Controller
             'notes' => 'nullable|string'
         ]);
 
+        $projectId = (int) $request->project_id;
+        if (!Auth::user()->canAccessProject($projectId)) {
+            abort(403);
+        }
+
         $vehicle = Vehicle::findOrFail($request->vehicle_id);
-        if ($vehicle->fuel_type != 'diesel') {
+        if (!$this->isDieselVehicle($vehicle)) {
             return back()->withErrors(['vehicle_id' => 'هذه السيارة تعمل بالبنزين، لا يمكن صرف ديزل لها.']);
         }
 
-        $hasAssignment = \DB::table('vehicle_assignments')
-            ->where('vehicle_id', $request->vehicle_id)
-            ->whereNull('return_date')
-            ->where(function ($q) use ($request) {
-                $q->where('employee_id', $request->employee_id)
-                    ->orWhere('board_member_id', $request->employee_id);
-            })->exists();
-
-        if (!$hasAssignment) {
-            return back()->withErrors(['vehicle_id' => 'هذه السيارة غير مسندة لهذا الموظف حالياً.']);
+        [$employeeId, $boardMemberId] = $this->resolveDieselPerson($request->employee_id);
+        if (!$employeeId && !$boardMemberId) {
+            return back()->withErrors(['employee_id' => 'الموظف / المدير غير موجود.']);
         }
 
-        $employeeId = null;
-        $boardMemberId = null;
-        if (Employee::find($request->employee_id)) {
-            $employeeId = $request->employee_id;
-        } else {
-            $boardMemberId = $request->employee_id;
+        $allowedPeople = $this->dieselPeopleForProject($projectId)->pluck('id');
+        $personKey = $employeeId ? 'emp_' . $employeeId : 'board_' . $boardMemberId;
+        if (!$allowedPeople->contains($personKey)) {
+            return back()->withErrors(['employee_id' => 'هذا الموظف غير تابع للمشروع المحدد.']);
+        }
+
+        $allowedVehicleIds = $this->dieselVehiclesForProject($projectId, $personKey)->pluck('id');
+        if (!$allowedVehicleIds->contains((int) $vehicle->id)) {
+            return back()->withErrors(['vehicle_id' => 'هذه السيارة غير تابعة لهذا المشروع.']);
         }
 
         // إنشاء طلب الديزل
@@ -476,9 +441,9 @@ class FuelController extends Controller
     // تقرير الديزل
     public function dieselReport(Request $request)
     {
-        $projectIds = Auth::user()->projects()->pluck('project_id')->toArray();
-        $requestedProjectId = $request->project_id;
-        if ($requestedProjectId && !in_array((int) $requestedProjectId, array_map('intval', $projectIds))) {
+        $projectIds = Auth::user()->accessibleProjectIds();
+        $requestedProjectId = $request->project_id ? (int) $request->project_id : null;
+        if ($requestedProjectId && !Auth::user()->canAccessProject($requestedProjectId)) {
             $requestedProjectId = null;
         }
 
@@ -523,26 +488,11 @@ class FuelController extends Controller
                           ->get();
 
         $projects = Project::whereIn('id', $projectIds)->orderBy('name')->get();
-        
-        // جلب جميع السيارات التي صرفت ديزل (للفلتر)
-        $allVehicles = Vehicle::whereHas('fuelRequests', function($q) {
-            $q->where('fuel_type', 'diesel');
-        })->orderBy('name')->get();
-        
-        // جلب السيارات المتاحة للفلتر حسب المشروع المحدد
-        $vehicles = $allVehicles;
-        if ($request->project_id) {
-            $vehicles = Vehicle::whereHas('fuelRequests', function($q) use ($request) {
-                $q->where('fuel_type', 'diesel')
-                    ->where(function($subQ) use ($request) {
-                        $subQ->whereHas('employee', function($eq) use ($request) {
-                            $eq->where('project_id', $request->project_id);
-                        })->orWhereHas('boardMember', function($bq) use ($request) {
-                            $bq->where('project_id', $request->project_id);
-                        });
-                    });
-            })->orderBy('name')->get();
-        }
+
+        $allVehicles = $this->dieselVehiclesForProjects($projectIds);
+        $vehicles = $requestedProjectId
+            ? $this->dieselVehiclesForProject($requestedProjectId)
+            : $allVehicles;
 
         // إحصائيات
         $totalRequestedLiters = $query->clone()->sum('requested_liters');
@@ -592,5 +542,265 @@ class FuelController extends Controller
             ->exists();
         
         return response()->json(['exists' => $exists]);
+    }
+
+    public function projectDieselVehiclesApi(Request $request)
+    {
+        $projectId = (int) $request->project_id;
+        if (!$projectId || !Auth::user()?->canAccessProject($projectId)) {
+            return response()->json([]);
+        }
+
+        return response()->json(
+            $this->dieselVehiclesForProject($projectId)
+                ->map(fn (Vehicle $vehicle) => [
+                    'id' => $vehicle->id,
+                    'name' => $vehicle->name,
+                    'plate_number' => $vehicle->plate_number,
+                    'model' => $vehicle->model,
+                    'year' => $vehicle->year,
+                ])
+                ->values()
+        );
+    }
+
+    private function dieselPeopleForProject(int $projectId): Collection
+    {
+        $people = collect();
+
+        Employee::query()
+            ->where('project_id', $projectId)
+            ->orderBy('name')
+            ->get(['id', 'name', 'job_number'])
+            ->each(function (Employee $employee) use ($people) {
+                $people->put('emp_' . $employee->id, $this->dieselPersonPayload($employee, 'employee'));
+            });
+
+        BoardMember::query()
+            ->where('project_id', $projectId)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->each(function (BoardMember $member) use ($people) {
+                $people->put('board_' . $member->id, $this->dieselPersonPayload($member, 'board_member'));
+            });
+
+        $vehicleIdsAtProject = Vehicle::query()
+            ->where(fn ($q) => $this->whereVehicleAtProject($q, $projectId))
+            ->pluck('id');
+
+        if ($vehicleIdsAtProject->isNotEmpty()) {
+            $assignments = VehicleAssignment::query()
+                ->whereNull('return_date')
+                ->whereIn('vehicle_id', $vehicleIdsAtProject)
+                ->get(['employee_id', 'board_member_id']);
+
+            $extraEmployeeIds = $assignments->pluck('employee_id')->filter()->unique()->values();
+            $extraBoardIds = $assignments->pluck('board_member_id')->filter()->unique()->values();
+
+            if ($extraEmployeeIds->isNotEmpty()) {
+                Employee::query()
+                    ->whereIn('id', $extraEmployeeIds)
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'job_number'])
+                    ->each(function (Employee $employee) use ($people) {
+                        $people->put('emp_' . $employee->id, $this->dieselPersonPayload($employee, 'employee'));
+                    });
+            }
+
+            if ($extraBoardIds->isNotEmpty()) {
+                BoardMember::query()
+                    ->whereIn('id', $extraBoardIds)
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                    ->each(function (BoardMember $member) use ($people) {
+                        $people->put('board_' . $member->id, $this->dieselPersonPayload($member, 'board_member'));
+                    });
+            }
+        }
+
+        return $people->values();
+    }
+
+    private function dieselPersonPayload(Employee|BoardMember $person, string $type): object
+    {
+        return (object) [
+            'id' => ($type === 'board_member' ? 'board_' : 'emp_') . $person->id,
+            'name' => $person->name,
+            'type' => $type,
+            'code' => $type === 'employee' ? (string) ($person->job_number ?? '') : '',
+        ];
+    }
+
+    private function dieselVehiclesForProject(int $projectId, $personKey = null): Collection
+    {
+        $vehicles = $this->dieselActiveVehiclesQuery()
+            ->where(fn ($q) => $this->whereVehicleAtProject($q, $projectId))
+            ->orderBy('name')
+            ->get();
+
+        $projectEmployeeIds = Employee::where('project_id', $projectId)->pluck('id');
+        $projectBoardIds = BoardMember::where('project_id', $projectId)->pluck('id');
+
+        if ($projectEmployeeIds->isNotEmpty() || $projectBoardIds->isNotEmpty()) {
+            $assignedIds = VehicleAssignment::query()
+                ->whereNull('return_date')
+                ->where(function ($q) use ($projectEmployeeIds, $projectBoardIds) {
+                    if ($projectEmployeeIds->isNotEmpty()) {
+                        $q->orWhereIn('employee_id', $projectEmployeeIds);
+                    }
+                    if ($projectBoardIds->isNotEmpty()) {
+                        $q->orWhereIn('board_member_id', $projectBoardIds);
+                    }
+                })
+                ->pluck('vehicle_id');
+
+            if ($assignedIds->isNotEmpty()) {
+                $assigned = $this->dieselActiveVehiclesQuery()
+                    ->whereIn('id', $assignedIds)
+                    ->orderBy('name')
+                    ->get();
+                $vehicles = $vehicles->concat($assigned);
+            }
+        }
+
+        if ($personKey) {
+            $vehicles = $this->dieselVehiclesForPerson($personKey)->concat($vehicles);
+        }
+
+        return $vehicles
+            ->filter()
+            ->unique('id')
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+    }
+
+    private function dieselVehiclesForProjects(array $projectIds): Collection
+    {
+        if ($projectIds === []) {
+            return collect();
+        }
+
+        return $this->dieselActiveVehiclesQuery()
+            ->where(function ($q) use ($projectIds) {
+                $q->whereIn('current_location', $projectIds)
+                    ->orWhereIn('current_location', array_map('strval', $projectIds));
+                $names = Project::whereIn('id', $projectIds)->pluck('name')->filter();
+                if ($names->isNotEmpty()) {
+                    $q->orWhereIn('current_location', $names->all());
+                }
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function dieselVehiclesForPerson($personKey): Collection
+    {
+        [$employeeId, $boardMemberId] = $this->resolveDieselPerson($personKey);
+        if (!$employeeId && !$boardMemberId) {
+            return collect();
+        }
+
+        $assignedIds = VehicleAssignment::query()
+            ->whereNull('return_date')
+            ->when($employeeId, fn ($q) => $q->where('employee_id', $employeeId))
+            ->when($boardMemberId, fn ($q) => $q->where('board_member_id', $boardMemberId))
+            ->pluck('vehicle_id');
+
+        if ($assignedIds->isEmpty()) {
+            return collect();
+        }
+
+        return $this->dieselActiveVehiclesQuery()
+            ->whereIn('id', $assignedIds)
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function dieselActiveVehiclesQuery()
+    {
+        return Vehicle::query()
+            ->whereIn('fuel_type', ['diesel', 'ديزل'])
+            ->where('status', 'active');
+    }
+
+    private function whereVehicleAtProject($query, int $projectId)
+    {
+        $projectName = Project::where('id', $projectId)->value('name');
+
+        return $query->where(function ($q) use ($projectId, $projectName) {
+            $q->where('current_location', $projectId)
+                ->orWhere('current_location', (string) $projectId);
+            if ($projectName) {
+                $q->orWhere('current_location', $projectName);
+            }
+        });
+    }
+
+    private function isDieselVehicle(Vehicle $vehicle): bool
+    {
+        return in_array($vehicle->fuel_type, ['diesel', 'ديزل'], true);
+    }
+
+    private function normalizeDieselPersonKey($personKey, int $projectId): ?string
+    {
+        if ($personKey === null || $personKey === '') {
+            return null;
+        }
+
+        $personKey = (string) $personKey;
+
+        if (str_starts_with($personKey, 'emp_') || str_starts_with($personKey, 'board_')) {
+            return $personKey;
+        }
+
+        if (!ctype_digit($personKey)) {
+            return $personKey;
+        }
+
+        if (Employee::where('id', $personKey)->where('project_id', $projectId)->exists()) {
+            return 'emp_' . $personKey;
+        }
+
+        if (BoardMember::where('id', $personKey)->where('project_id', $projectId)->exists()) {
+            return 'board_' . $personKey;
+        }
+
+        return $personKey;
+    }
+
+    private function resolveDieselPerson($personKey): array
+    {
+        if ($personKey === null || $personKey === '') {
+            return [null, null];
+        }
+
+        $personKey = (string) $personKey;
+
+        if (str_starts_with($personKey, 'emp_')) {
+            $id = (int) substr($personKey, 4);
+
+            return [$id > 0 ? $id : null, null];
+        }
+
+        if (str_starts_with($personKey, 'board_')) {
+            $id = (int) substr($personKey, 6);
+
+            return [null, $id > 0 ? $id : null];
+        }
+
+        if (!ctype_digit($personKey)) {
+            return [null, null];
+        }
+
+        $id = (int) $personKey;
+        if (Employee::find($id)) {
+            return [$id, null];
+        }
+
+        if (BoardMember::find($id)) {
+            return [null, $id];
+        }
+
+        return [null, null];
     }
 }

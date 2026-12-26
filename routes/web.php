@@ -1129,24 +1129,10 @@ Route::get('/api/employee-vehicles-petrol', function(Request $request) {
     }
 })->name('api.employee-vehicles-petrol');
 
-// لجلب سيارات الديزل حسب المشروع
-Route::get('/api/project-vehicles-diesel', function(Request $request) {
-    $projectId = $request->project_id;
-    if (!$projectId) return response()->json([]);
-    
-    $vehicles = Vehicle::whereHas('fuelRequests', function($q) use ($projectId) {
-        $q->where('fuel_type', 'diesel')
-            ->where(function($subQ) use ($projectId) {
-                $subQ->whereHas('employee', function($eq) use ($projectId) {
-                    $eq->where('project_id', $projectId);
-                })->orWhereHas('boardMember', function($bq) use ($projectId) {
-                    $bq->where('project_id', $projectId);
-                });
-            });
-    })->get();
-    
-    return response()->json($vehicles);
-})->name('api.project-vehicles-diesel');
+// لجلب سيارات الديزل حسب المشروع (موقع السيارة الحالي + سيارات موظفي المشروع)
+Route::get('/api/project-vehicles-diesel', [FuelController::class, 'projectDieselVehiclesApi'])
+    ->middleware('auth')
+    ->name('api.project-vehicles-diesel');
 
 // إدارة وجبات الموظفين
 // قيمة وجبات الموظفين
