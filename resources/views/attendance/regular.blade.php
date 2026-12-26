@@ -132,12 +132,12 @@
                         <button type="button" id="printTable" class="btn btn-outline-secondary px-4">
                             🖨 طباعة الجدول
                         </button>
-                        @can('حفظ الحضور الجماعي')
+                        @canany(['تسجيل الحضور الجماعي|إضافة', 'حفظ الحضور الجماعي'])
                         <!-- زر الحفظ -->
                         <button type="button" id="saveRegularAttendance" class="btn btn-success px-4 locked-sensitive">
                             💾 حفظ الحضور/الغياب
                         </button>
-                        @endcan
+                        @endcanany
                     </div>
                 </div>
 

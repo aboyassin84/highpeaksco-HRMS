@@ -199,7 +199,7 @@
                         'accordion' => 'projectsAccordion',
                         'card' => 'alert-card',
                         'timeKey' => null,
-                        'action' => ['route' => 'attendance.regular', 'label' => 'تسجيل جماعي', 'icon' => 'fa-users'],
+                        'action' => ['route' => 'attendance.regular', 'label' => 'تسجيل جماعي', 'icon' => 'fa-users', 'can' => 'تسجيل الحضور الجماعي'],
                     ],
                     [
                         'id' => 'alerts-checkin',
@@ -215,7 +215,7 @@
                         'accordion' => 'checkInOnlyProjectsAccordion',
                         'card' => 'check-in-only-card',
                         'timeKey' => 'check_in',
-                        'action' => ['route' => 'attendance.check_in_only', 'label' => 'تسجيل انصراف بدون حضور', 'icon' => 'fa-sign-in-alt'],
+                        'action' => ['route' => 'attendance.check_in_only', 'label' => 'تسجيل انصراف بدون حضور', 'icon' => 'fa-sign-in-alt', 'can' => 'الحضور فقط'],
                     ],
                     [
                         'id' => 'alerts-checkout',
@@ -231,15 +231,15 @@
                         'accordion' => 'checkOutOnlyProjectsAccordion',
                         'card' => 'check-out-only-card',
                         'timeKey' => 'check_out',
-                        'action' => ['route' => 'attendance.check_out_only', 'label' => 'تسجيل حضور بدون انصراف', 'icon' => 'fa-sign-out-alt'],
+                        'action' => ['route' => 'attendance.check_out_only', 'label' => 'تسجيل حضور بدون انصراف', 'icon' => 'fa-sign-out-alt', 'can' => 'الانصراف فقط'],
                     ],
                 ];
             @endphp
 
             @foreach ($alertPanels as $panel)
                 <div class="card shadow-lg mb-4 border-0 alert-card-{{ $panel['theme'] }} fade-in" id="{{ $panel['id'] }}">
-                    <div class="card-header bg-gradient-{{ $panel['theme'] }} text-white py-3 rounded-4" id="heading-{{ $panel['id'] }}">
-                        <button class="accordion-button collapsed bg-transparent text-white d-flex justify-content-between align-items-center"
+                    <div class="card-header bg-gradient-{{ $panel['theme'] }} text-white py-3 rounded-4 d-flex align-items-center gap-2" id="heading-{{ $panel['id'] }}">
+                        <button class="accordion-button collapsed bg-transparent text-white d-flex justify-content-between align-items-center flex-grow-1"
                             type="button" data-bs-toggle="collapse" data-bs-target="#{{ $panel['collapse'] }}"
                             style="border-radius: 10px; font-weight: 600; font-size: 1.05rem;">
                             <div class="d-flex align-items-center gap-2">
@@ -260,25 +260,39 @@
                                 </div>
                             @endif
                         </button>
+                        @can($panel['action']['can'])
+                            <a href="{{ route($panel['action']['route']) }}"
+                               class="btn btn-sm btn-light text-dark fw-bold"
+                               style="white-space: nowrap;">
+                                <i class="fas {{ $panel['action']['icon'] }} me-1"></i>{{ $panel['action']['label'] }}
+                            </a>
+                        @endcan
                     </div>
                     <div id="{{ $panel['collapse'] }}" class="collapse">
                         <div class="card-body p-4">
                             @if ($panel['alerts']->isEmpty())
-                                <div class="alert alert-success text-center rounded-4 mb-0">
+                                <div class="alert alert-success text-center rounded-4 mb-3">
                                     <i class="fas fa-check-circle me-2 fa-lg"></i>{{ $panel['empty'] }}
                                 </div>
+                                @can($panel['action']['can'])
+                                    <div class="d-flex justify-content-center">
+                                        <a href="{{ route($panel['action']['route']) }}" class="btn btn-gradient btn-lg">
+                                            <i class="fas {{ $panel['action']['icon'] }} me-2"></i>{{ $panel['action']['label'] }}
+                                        </a>
+                                    </div>
+                                @endcan
                             @else
                                 <div class="alert alert-warning text-center mb-4 rounded-4">
                                     <i class="fas fa-exclamation-triangle me-2 fa-lg"></i>
                                     تم العثور على {{ $panel['stats']['total']['total_records'] ?? 0 }} {{ $panel['found'] }}. يرجى مراجعة التفاصيل أدناه.
                                 </div>
-                                @cannot('View')
+                                @can($panel['action']['can'])
                                     <div class="d-flex justify-content-center my-3">
                                         <a href="{{ route($panel['action']['route']) }}" class="btn btn-gradient btn-lg">
                                             <i class="fas {{ $panel['action']['icon'] }} me-2"></i>{{ $panel['action']['label'] }}
                                         </a>
                                     </div>
-                                @endcannot
+                                @endcan
                                 <div class="mb-4 search-wrapper">
                                     <div class="input-group">
                                         <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>

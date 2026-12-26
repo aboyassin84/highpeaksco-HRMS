@@ -19,6 +19,30 @@
                 </a>
             </li>
         @endcan
+        @can('تسجيل الحضور الجماعي')
+            <li class="nav-item">
+                <a class="nav-link {{ Route::is('attendance.regular') ? 'active' : '' }}" href="{{ route('attendance.regular') }}">
+                    <i class="fas fa-users me-2" style="color:#34d399;"></i>
+                    <span class="sidebar-text">تسجيل الحضور الجماعي</span>
+                </a>
+            </li>
+        @endcan
+        @can('الحضور فقط')
+            <li class="nav-item">
+                <a class="nav-link {{ Route::is('attendance.check_in_only') ? 'active' : '' }}" href="{{ route('attendance.check_in_only') }}">
+                    <i class="fas fa-sign-in-alt me-2" style="color:#38bdf8;"></i>
+                    <span class="sidebar-text">الحضور فقط</span>
+                </a>
+            </li>
+        @endcan
+        @can('الانصراف فقط')
+            <li class="nav-item">
+                <a class="nav-link {{ Route::is('attendance.check_out_only') ? 'active' : '' }}" href="{{ route('attendance.check_out_only') }}">
+                    <i class="fas fa-sign-out-alt me-2" style="color:#fbbf24;"></i>
+                    <span class="sidebar-text">الانصراف فقط</span>
+                </a>
+            </li>
+        @endcan
         @can('تقويم استكمال الحضور')
             <li class="nav-item">
                 <a class="nav-link {{ Route::is('attendance.calendar') ? 'active' : '' }}" href="{{ route('attendance.calendar') }}">

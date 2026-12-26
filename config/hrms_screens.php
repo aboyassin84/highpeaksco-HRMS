@@ -8,6 +8,9 @@ return [
             'module' => null,
             'pages' => [
                 ['name' => 'الحضور و الانصراف', 'label' => 'الحضور والانصراف', 'icon' => 'fa-fingerprint', 'actions' => ['view', 'create', 'edit', 'delete', 'print'], 'routes' => ['attendances.*']],
+                ['name' => 'تسجيل الحضور الجماعي', 'icon' => 'fa-users', 'actions' => ['view', 'create'], 'routes' => ['attendance.regular', 'attendance.regular.*']],
+                ['name' => 'الحضور فقط', 'label' => 'حضور بدون انصراف', 'icon' => 'fa-sign-in-alt', 'actions' => ['view', 'create'], 'routes' => ['attendance.check_in_only', 'attendance.check_in_only.*']],
+                ['name' => 'الانصراف فقط', 'label' => 'انصراف بدون حضور', 'icon' => 'fa-sign-out-alt', 'actions' => ['view', 'create'], 'routes' => ['attendance.check_out_only', 'attendance.check_out_only.*']],
                 ['name' => 'تقويم استكمال الحضور', 'icon' => 'fa-calendar-days', 'actions' => ['view', 'create'], 'routes' => ['attendance.calendar', 'attendance.calendar.*']],
                 ['name' => 'ملاحظات', 'icon' => 'fa-sticky-note', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['task-notes.*']],
                 ['name' => 'إدارة المذكرات', 'icon' => 'fa-clipboard-list', 'actions' => ['view', 'create', 'edit', 'delete'], 'routes' => ['memos.*']],

@@ -482,6 +482,7 @@ public function vipStore(Request $request)
 
 public function regularIndex(Request $request)
 {
+    abort_unless(Auth::user()->can('تسجيل الحضور الجماعي'), 403);
     $user = Auth::user();
     $projectIds = $user->projects()->pluck('project_id')->toArray();
     $projectIds = is_array($projectIds) ? $projectIds : [];
@@ -670,6 +671,7 @@ public function regularIndex(Request $request)
 
 public function regularStore(Request $request)
 {
+    abort_unless(Auth::user()->can('تسجيل الحضور الجماعي|إضافة') || Auth::user()->can('حفظ الحضور الجماعي'), 403);
     $user = Auth::user();
     $projectIds = $user->projects()->pluck('project_id')->toArray();
     $projectIds = is_array($projectIds) ? $projectIds : [];
@@ -820,6 +822,7 @@ public function regularStore(Request $request)
 
 public function checkInOnlyIndex(Request $request)
 {
+    abort_unless(Auth::user()->can('الحضور فقط'), 403);
     $user = Auth::user();
     $projectIds = $user->projects()->pluck('project_id')->toArray();
     $projectIds = is_array($projectIds) ? $projectIds : [];
@@ -944,6 +947,7 @@ public function checkInOnlyIndex(Request $request)
 
 public function checkInOnlyStore(Request $request)
 {
+    abort_unless(Auth::user()->can('الحضور فقط|إضافة') || Auth::user()->can('حفظ الحضور الجماعي'), 403);
     $user = Auth::user();
     $projectIds = $user->projects()->pluck('project_id')->toArray();
     $projectIds = is_array($projectIds) ? $projectIds : [];
@@ -1102,6 +1106,7 @@ if (!$shiftForThisDay) {
 
 public function checkOutOnlyIndex(Request $request)
 {
+    abort_unless(Auth::user()->can('الانصراف فقط'), 403);
     $user = Auth::user();
     $projectIds = $user->projects()->pluck('project_id')->toArray();
     $projectIds = is_array($projectIds) ? $projectIds : [];
@@ -1219,6 +1224,7 @@ public function checkOutOnlyIndex(Request $request)
 
     public function checkOutOnlyStore(Request $request)
     {
+        abort_unless(Auth::user()->can('الانصراف فقط|إضافة') || Auth::user()->can('حفظ الحضور الجماعي'), 403);
         $user = Auth::user();
         $projectIds = $user->projects()->pluck('project_id')->toArray();
         $projectIds = is_array($projectIds) ? $projectIds : [];
