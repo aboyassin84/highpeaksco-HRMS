@@ -15,7 +15,7 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">المشروع</label>
-                        <select name="project_id" class="form-select" id="projectSelect">
+                        <select name="project_id" class="form-select" id="projectSelect" data-select2 data-placeholder="اختر المشروع...">
                             <option value="">اختر المشروع...</option>
                             @foreach($projects as $project)
                                 <option value="{{ $project->id }}" {{ $selectedProjectId == $project->id ? 'selected' : '' }}>
@@ -27,7 +27,7 @@
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label">الموظف / المدير</label>
-                        <select name="employee_id" class="form-select" id="employeeSelect" required data-placeholder="ابحث بالاسم أو الرقم الوظيفي">
+                        <select name="employee_id" class="form-select" id="employeeSelect" required data-select2 data-placeholder="ابحث بالاسم أو الرقم الوظيفي">
                             <option value="">اختر الموظف / المدير...</option>
                             @foreach($employees as $employee)
                                 <option value="{{ $employee->id }}" {{ (string) $selectedEmployeeId === (string) $employee->id ? 'selected' : '' }}>
@@ -41,7 +41,7 @@
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label">السيارة</label>
-                        <select name="vehicle_id" class="form-select" id="vehicleSelect" required data-placeholder="ابحث باسم السيارة أو رقم اللوحة">
+                        <select name="vehicle_id" class="form-select" id="vehicleSelect" required data-select2 data-placeholder="ابحث باسم السيارة أو رقم اللوحة">
                             <option value="">اختر السيارة...</option>
                             @foreach($vehicles as $vehicle)
                                 <option value="{{ $vehicle->id }}">
@@ -77,21 +77,106 @@
 </div>
 
 <script>
-    document.getElementById('projectSelect').addEventListener('change', function() {
-        const projectId = this.value;
-        const url = new URL(window.location.href);
-        url.searchParams.set('project_id', projectId);
-        url.searchParams.delete('employee_id');
-        window.location.href = url.toString();
-    });
+(function () {
+    const optionsUrl = @json(route('fuel.diesel.options'));
+    let loading = false;
 
-    document.getElementById('employeeSelect').addEventListener('change', function() {
-        const projectId = document.getElementById('projectSelect').value;
-        const employeeId = this.value;
-        const url = new URL(window.location.href);
-        url.searchParams.set('project_id', projectId);
-        url.searchParams.set('employee_id', employeeId);
-        window.location.href = url.toString();
+    function destroySelect2($el) {
+        if ($el.hasClass('select2-hidden-accessible')) {
+            try { $el.select2('destroy'); } catch (e) {}
+        }
+        $el.next('.select2-container').remove();
+    }
+
+    function refreshSelect2($el) {
+        destroySelect2($el);
+        if (typeof window.hrmsRefreshSelects === 'function') {
+            window.hrmsRefreshSelects($el[0], true);
+            return;
+        }
+        $el.select2({
+            width: '100%',
+            dir: 'rtl',
+            placeholder: $el.data('placeholder') || 'اختر...',
+            allowClear: true,
+            dropdownParent: $(document.body)
+        });
+    }
+
+    function fillSelect($el, items, makeLabel, placeholder, selectedId) {
+        destroySelect2($el);
+        $el.empty();
+        $el.append(new Option(placeholder, '', true, !selectedId));
+        (items || []).forEach(function (item) {
+            const selected = selectedId && String(item.id) === String(selectedId);
+            $el.append(new Option(makeLabel(item), item.id, false, selected));
+        });
+        refreshSelect2($el);
+    }
+
+    function loadDieselOptions(resetPerson) {
+        const projectId = $('#projectSelect').val();
+        const $people = $('#employeeSelect');
+        const $vehicles = $('#vehicleSelect');
+        const personId = resetPerson ? '' : $people.val();
+
+        if (!projectId) {
+            fillSelect($people, [], function () { return ''; }, 'اختر الموظف / المدير...', '');
+            fillSelect($vehicles, [], function () { return ''; }, 'اختر السيارة...', '');
+            return;
+        }
+
+        loading = true;
+        $.get(optionsUrl, { project_id: projectId, employee_id: personId || '' })
+            .done(function (data) {
+                const people = data.people || [];
+                const vehicles = data.vehicles || [];
+                if (resetPerson) {
+                    fillSelect(
+                        $people,
+                        people,
+                        function (p) {
+                            let text = p.name || '';
+                            if (p.code) text += ' - ' + p.code;
+                            if (p.type === 'board_member') text += ' (مدير)';
+                            return text;
+                        },
+                        people.length ? 'اختر الموظف / المدير...' : 'لا يوجد موظفون على هذا المشروع',
+                        ''
+                    );
+                }
+                fillSelect(
+                    $vehicles,
+                    vehicles,
+                    function (v) { return (v.name || '') + ' (' + (v.plate_number || '') + ')'; },
+                    vehicles.length ? 'اختر السيارة...' : 'لا توجد سيارات ديزل على هذا المشروع',
+                    ''
+                );
+            })
+            .fail(function () {
+                if (resetPerson) {
+                    fillSelect($people, [], function () { return ''; }, 'تعذر تحميل الموظفين', '');
+                }
+                fillSelect($vehicles, [], function () { return ''; }, 'تعذر تحميل السيارات', '');
+            })
+            .always(function () {
+                loading = false;
+            });
+    }
+
+    $(function () {
+        $('#projectSelect').on('change', function () {
+            if (loading) return;
+            loadDieselOptions(true);
+        });
+        $('#employeeSelect').on('change', function () {
+            if (loading) return;
+            loadDieselOptions(false);
+        });
+        if ($('#projectSelect').val()) {
+            loadDieselOptions(false);
+        }
     });
+})();
 </script>
 @endsection

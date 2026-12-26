@@ -867,7 +867,9 @@ $(document).ready(function () {
 
     function hrmsEnhanceSelects(root, force) {
         if (!$.fn.select2) return;
-        $(root || document).find('select').each(function () {
+        const $scope = root ? $(root) : $(document);
+        const $selects = $scope.is('select') ? $scope : $scope.find('select');
+        $selects.each(function () {
             const $el = $(this);
             if (hrmsSelectIsCustom($el)) {
                 hrmsDestroySelect2($el);
@@ -946,6 +948,10 @@ $(document).ready(function () {
             $h.addClass('hrms-page-head');
         });
     }
+
+    window.hrmsRefreshSelects = function (root, force) {
+        hrmsEnhanceSelects(root, force);
+    };
 
     hrmsEnhanceChrome();
     hrmsEnhanceSelects(document);

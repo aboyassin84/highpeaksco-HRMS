@@ -957,6 +957,7 @@ Route::get('/check-serial', [FuelController::class, 'checkSerial'])->name('check
     // الديزل
     Route::prefix('diesel')->name('diesel.')->group(function () {
         Route::get('/create', [FuelController::class, 'dieselCreate'])->name('create');
+        Route::get('/options', [FuelController::class, 'dieselProjectOptions'])->name('options');
         Route::post('/store', [FuelController::class, 'dieselStore'])->name('store');
         Route::get('/disburse/{id}', [FuelController::class, 'dieselDisburse'])->name('disburse');
         Route::post('/disburse/{id}', [FuelController::class, 'dieselDisburseStore'])->name('disburse.store');

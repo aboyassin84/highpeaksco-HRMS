@@ -544,6 +544,31 @@ class FuelController extends Controller
         return response()->json(['exists' => $exists]);
     }
 
+    public function dieselProjectOptions(Request $request)
+    {
+        $projectId = (int) $request->project_id;
+        if (!$projectId || !Auth::user()?->canAccessProject($projectId)) {
+            return response()->json(['people' => [], 'vehicles' => []]);
+        }
+
+        $people = $this->dieselPeopleForProject($projectId);
+        $vehicles = $this->dieselVehiclesForProject($projectId, $request->employee_id);
+
+        return response()->json([
+            'people' => $people->map(fn ($person) => [
+                'id' => $person->id,
+                'name' => $person->name,
+                'type' => $person->type,
+                'code' => $person->code,
+            ])->values(),
+            'vehicles' => $vehicles->map(fn (Vehicle $vehicle) => [
+                'id' => $vehicle->id,
+                'name' => $vehicle->name,
+                'plate_number' => $vehicle->plate_number,
+            ])->values(),
+        ]);
+    }
+
     public function projectDieselVehiclesApi(Request $request)
     {
         $projectId = (int) $request->project_id;
@@ -719,8 +744,14 @@ class FuelController extends Controller
     private function dieselActiveVehiclesQuery()
     {
         return Vehicle::query()
-            ->whereIn('fuel_type', ['diesel', 'ديزل'])
-            ->where('status', 'active');
+            ->where(function ($q) {
+                $q->whereIn('fuel_type', ['diesel', 'ديزل', 'Diesel', 'DIESEL'])
+                    ->orWhereRaw('LOWER(TRIM(fuel_type)) = ?', ['diesel']);
+            })
+            ->where(function ($q) {
+                $q->whereIn('status', ['active', 'نشطة', 'نشط'])
+                    ->orWhereNull('status');
+            });
     }
 
     private function whereVehicleAtProject($query, int $projectId)
@@ -738,7 +769,9 @@ class FuelController extends Controller
 
     private function isDieselVehicle(Vehicle $vehicle): bool
     {
-        return in_array($vehicle->fuel_type, ['diesel', 'ديزل'], true);
+        $type = strtolower(trim((string) $vehicle->fuel_type));
+
+        return in_array($type, ['diesel', 'ديزل'], true);
     }
 
     private function normalizeDieselPersonKey($personKey, int $projectId): ?string
