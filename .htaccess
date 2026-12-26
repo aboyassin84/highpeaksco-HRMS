@@ -8,6 +8,10 @@
     # Serve public storage without /public in the URL (subdomain document root).
     RewriteCond %{DOCUMENT_ROOT}/public/storage/$1 -f
     RewriteRule ^storage/(.*)$ public/storage/$1 [L]
+    RewriteCond %{DOCUMENT_ROOT}/storage/app/public/$1 -f
+    RewriteRule ^storage/(.*)$ storage/app/public/$1 [L]
+    RewriteCond %{DOCUMENT_ROOT}/storage/app/public/$1 -f
+    RewriteRule ^public/storage/(.*)$ storage/app/public/$1 [L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

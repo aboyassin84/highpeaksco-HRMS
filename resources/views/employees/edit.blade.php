@@ -533,7 +533,7 @@
                                                 <tr>
                                                     <td class="text-center">{{ $index + 1 }}</td>
                                                     <td>
-                                                        <a href="{{ asset('public/storage/' . $doc->file_path) }}" target="_blank" class="text-primary">
+                                                        <a href="{{ route('documents.view', $doc->id) }}" target="_blank" class="text-primary">
                                                             <i class="fas fa-file me-1"></i> {{ Str::limit($doc->file_name, 30) }}
                                                         </a>
                                                     </td>
@@ -590,10 +590,10 @@
                                                     </td>
                                                     <td>
                                                         <div class="d-flex gap-1 flex-wrap">
-                                                            <a href="{{ asset('public/storage/' . $doc->file_path) }}" target="_blank" class="btn btn-sm btn-primary" title="عرض المستند">
+                                                            <a href="{{ route('documents.view', $doc->id) }}" target="_blank" class="btn btn-sm btn-primary" title="عرض المستند">
                                                                 <i class="fas fa-eye"></i>
                                                             </a>
-                                                            <a href="{{ asset('public/storage/' . $doc->file_path) }}" download class="btn btn-sm btn-success" title="تحميل المستند">
+                                                            <a href="{{ route('documents.download', $doc->id) }}" class="btn btn-sm btn-success" title="تحميل المستند">
                                                                 <i class="fas fa-download"></i>
                                                             </a>
                                                             @can('حذف المستندات')

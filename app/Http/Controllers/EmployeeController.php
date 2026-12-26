@@ -1577,9 +1577,109 @@ public function addCensusCard(Request $request)
         ->with('success', '✅ تم إضافة بطاقة الحصر للموظف "'.$employee->name.'" بنجاح');
 }
 
-/**
-   
- 
+    public function viewDocument($id)
+    {
+        return $this->streamEmployeeDocument($this->findEmployeeDocument($id), false);
+    }
+
+    public function downloadDocument($id)
+    {
+        return $this->streamEmployeeDocument($this->findEmployeeDocument($id), true);
+    }
+
+    public function serveStoredDocument(string $filename)
+    {
+        $filename = basename(urldecode($filename));
+        abort_unless(preg_match('/^[A-Za-z0-9._-]+$/', $filename) === 1, 404);
+
+        $document = EmployeeDocument::query()
+            ->where('file_path', 'documents/'.$filename)
+            ->orWhere('file_path', $filename)
+            ->orWhere('file_path', 'like', '%/'.$filename)
+            ->first();
+
+        abort_unless($document, 404);
+
+        return $this->streamEmployeeDocument($document, false);
+    }
+
+    private function findEmployeeDocument($id): EmployeeDocument
+    {
+        return EmployeeDocument::with('employee')->findOrFail($id);
+    }
+
+    private function streamEmployeeDocument(EmployeeDocument $document, bool $download)
+    {
+        $this->authorizeEmployeeDocumentAccess($document);
+
+        $path = $this->resolveEmployeeDocumentPath($document->file_path);
+        abort_unless($path, 404, 'الملف غير موجود على الخادم');
+
+        $downloadName = $document->file_name ?: basename($path);
+        $response = $download
+            ? response()->download($path, $downloadName)
+            : response()->file($path);
+
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $response;
+    }
+
+    private function authorizeEmployeeDocumentAccess(EmployeeDocument $document): void
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        abort_unless($user, 403);
+
+        $employee = $document->employee;
+        abort_unless($employee, 404);
+
+        $canView = $user->can('الموظفون') || $user->can('ملف الموظف الشامل');
+        abort_unless($canView, 403, 'ليس لديك صلاحية عرض مستندات الموظف');
+
+        if (($user->role ?? null) === 'admin') {
+            return;
+        }
+
+        $projectIds = $user->projects()->pluck('project_id')->all();
+        abort_unless(
+            !empty($projectIds) && in_array($employee->project_id, $projectIds),
+            403,
+            'غير مصرح لك بعرض هذا المستند'
+        );
+    }
+
+    private function resolveEmployeeDocumentPath(?string $relative): ?string
+    {
+        if (!$relative) {
+            return null;
+        }
+
+        $relative = ltrim(str_replace('\\', '/', $relative), '/');
+        $relative = preg_replace('#^public/storage/#', '', $relative) ?? $relative;
+        $relative = preg_replace('#^storage/#', '', $relative) ?? $relative;
+        $basename = basename($relative);
+
+        $candidates = array_filter([
+            storage_path('app/public/'.$relative),
+            storage_path('app/public/documents/'.$basename),
+            public_path('storage/'.$relative),
+            public_path('storage/documents/'.$basename),
+            public_path('public/storage/'.$relative),
+            public_path('public/storage/documents/'.$basename),
+            public_path($relative),
+        ]);
+
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * تحديث نوع المستند - باستخدام POST
      */
     public function updateDocumentType(Request $request, $id)

@@ -112,6 +112,8 @@ class AttendanceCalendarController extends Controller
             $future = $day->gt($today);
             $closedDay = $isFriday || $isWeeklyOff;
             $missing = $inMonth && !$record && !$beforeHire && !$closedDay;
+            $canWrite = $this->canCreate();
+            $editable = $inMonth && $record && !$locked && !$closedDay && !$approvedLeave && !$beforeHire && $canWrite;
 
             $days[] = [
                 'date' => $date,
@@ -119,7 +121,8 @@ class AttendanceCalendarController extends Controller
                 'in_month' => $inMonth,
                 'weekday' => $day->locale('ar')->isoFormat('ddd'),
                 'missing' => $missing,
-                'selectable' => $missing && !$locked && !$approvedLeave && $this->canCreate(),
+                'selectable' => $missing && !$locked && !$approvedLeave && $canWrite,
+                'editable' => $editable,
                 'future' => $future,
                 'before_hire' => (bool) $beforeHire,
                 'holiday' => $holiday?->name,
@@ -150,6 +153,7 @@ class AttendanceCalendarController extends Controller
             ] : null,
             'locked' => $locked,
             'can_create' => $this->canCreate(),
+            'can_edit' => $this->canCreate(),
             'missing_count' => collect($days)->where('missing', true)->count(),
             'days' => $days,
         ]);
@@ -162,6 +166,7 @@ class AttendanceCalendarController extends Controller
         $data = $request->validate([
             'project_id' => 'required|integer',
             'employee_id' => 'required|integer',
+            'mode' => 'nullable|in:fill,edit',
             'entries' => 'nullable|array',
             'entries.*.date' => 'required_with:entries|date_format:Y-m-d',
             'entries.*.status' => 'required_with:entries|in:present,absent,late,early_leave,leave,sick_leave,unpaid_leave,on_mission',
@@ -187,8 +192,10 @@ class AttendanceCalendarController extends Controller
             return response()->json(['success' => false, 'message' => 'حدد أيامًا للتسجيل.'], 422);
         }
 
+        $mode = ($data['mode'] ?? 'fill') === 'edit' ? 'edit' : 'fill';
         $lock = app(ApprovalLockService::class);
-        $saved = 0;
+        $created = 0;
+        $updated = 0;
         $errors = [];
 
         DB::beginTransaction();
@@ -211,7 +218,9 @@ class AttendanceCalendarController extends Controller
                     $errors[] = $dateStr.' — قبل تاريخ التعيين.';
                     continue;
                 }
-                if (Attendance::where('employee_id', $employee->id)->whereDate('date', $date)->exists()) {
+
+                $existing = Attendance::where('employee_id', $employee->id)->whereDate('date', $date)->first();
+                if ($existing && $mode !== 'edit') {
                     $errors[] = $dateStr.' — يوجد سجل حضور.';
                     continue;
                 }
@@ -236,8 +245,9 @@ class AttendanceCalendarController extends Controller
                     'late_minutes' => 0,
                     'absence_minutes' => 0,
                     'overtime_minutes' => 0,
-                    'notes' => $data['notes'] ?: 'تسجيل من تقويم استكمال الحضور',
-                    'created_by' => Auth::id(),
+                    'notes' => $data['notes']
+                        ?: ($existing?->notes
+                            ?: ($existing ? 'تعديل من تقويم استكمال الحضور' : 'تسجيل من تقويم استكمال الحضور')),
                 ];
 
                 if ($needsTimes) {
@@ -263,11 +273,18 @@ class AttendanceCalendarController extends Controller
                     $row['overtime_minutes'] = $metrics['overtime_minutes'] ?? 0;
                 }
 
-                $attendance = Attendance::create($row);
+                if ($existing) {
+                    $existing->update($row);
+                    $attendance = $existing->fresh();
+                    $updated++;
+                } else {
+                    $row['created_by'] = Auth::id();
+                    $attendance = Attendance::create($row);
+                    $created++;
+                }
                 if ($shift instanceof Shift) {
                     $this->attendance->applyBonusesAndPenalties($attendance, $employee, $shift, $date);
                 }
-                $saved++;
             }
             DB::commit();
         } catch (\Throwable $e) {
@@ -275,12 +292,23 @@ class AttendanceCalendarController extends Controller
             return response()->json(['success' => false, 'message' => 'تعذر الحفظ: '.$e->getMessage()], 500);
         }
 
+        $saved = $created + $updated;
+        $parts = [];
+        if ($created > 0) {
+            $parts[] = 'تسجيل '.$created.' يوم';
+        }
+        if ($updated > 0) {
+            $parts[] = 'تعديل '.$updated.' يوم';
+        }
+
         return response()->json([
             'success' => $saved > 0,
             'saved' => $saved,
+            'created' => $created,
+            'updated' => $updated,
             'errors' => $errors,
             'message' => $saved > 0
-                ? 'تم تسجيل '.$saved.' يوم'.($errors ? ' مع تنبيهات.' : '.')
+                ? 'تم '.implode(' و', $parts).($errors ? ' مع تنبيهات.' : '.')
                 : ($errors[0] ?? 'لم يتم حفظ أي يوم.'),
         ], $saved > 0 ? 200 : 422);
     }

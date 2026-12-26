@@ -639,10 +639,13 @@
                 @if($employee->documents->isNotEmpty())
                     <div class="emp-docs">
                         @foreach($employee->documents as $document)
-                            @php $docUrl = asset('public/storage/'.$document->file_path); @endphp
+                            @php
+                                $docViewUrl = route('documents.view', $document->id);
+                                $docDownloadUrl = route('documents.download', $document->id);
+                            @endphp
                             <article class="emp-doc">
                                 @if(\Illuminate\Support\Str::endsWith($document->file_path, ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']))
-                                    <img src="{{ $docUrl }}" alt="{{ $document->file_name }}">
+                                    <img src="{{ $docViewUrl }}" alt="{{ $document->file_name }}">
                                 @else
                                     <div class="emp-doc-fallback"><i class="fas fa-file-lines fa-2x"></i></div>
                                 @endif
@@ -651,8 +654,8 @@
                                     <p>{{ $document->type ?: 'مستند' }} · {{ $document->created_at->format('Y-m-d') }}</p>
                                 </div>
                                 <div class="emp-doc-foot">
-                                    <a href="{{ $docUrl }}" target="_blank" class="btn btn-sm btn-dark rounded-pill">عرض</a>
-                                    <a href="{{ $docUrl }}" download class="btn btn-sm btn-outline-secondary rounded-pill">تحميل</a>
+                                    <a href="{{ $docViewUrl }}" target="_blank" class="btn btn-sm btn-dark rounded-pill">عرض</a>
+                                    <a href="{{ $docDownloadUrl }}" class="btn btn-sm btn-outline-secondary rounded-pill">تحميل</a>
                                 </div>
                             </article>
                         @endforeach

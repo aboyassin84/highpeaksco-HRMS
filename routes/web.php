@@ -221,6 +221,15 @@ Route::put('user-projects/{id}', [App\Http\Controllers\UserProjectController::cl
 Route::get('/employees/project-report', [EmployeeController::class, 'projectReport'])->name('employees.project-report');
 
 
+Route::get('/documents/{id}/view', [EmployeeController::class, 'viewDocument'])
+    ->name('documents.view');
+Route::get('/documents/{id}/download', [EmployeeController::class, 'downloadDocument'])
+    ->name('documents.download');
+Route::get('/public/storage/documents/{filename}', [EmployeeController::class, 'serveStoredDocument'])
+    ->where('filename', '[A-Za-z0-9._-]+');
+Route::get('/storage/documents/{filename}', [EmployeeController::class, 'serveStoredDocument'])
+    ->where('filename', '[A-Za-z0-9._-]+');
+
  // تحديث نوع المستند - استخدام POST
 Route::post('/documents/{id}/update-type', [EmployeeController::class, 'updateDocumentType'])
     ->name('documents.update-type');
