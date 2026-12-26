@@ -102,9 +102,15 @@
 
         <div class="col-lg-8">
             <div class="card shadow-sm border-0" style="border-radius: 20px;">
-                <div class="card-header bg-white border-0 pt-4 pb-0 d-flex justify-content-between align-items-center">
+                <div class="card-header bg-white border-0 pt-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h5 class="mb-0 text-primary"><i class="fas fa-list-check me-2"></i> صلاحيات المستخدم</h5>
-                    <span id="permissionsCount" class="badge perm-count-badge">0 صلاحية</span>
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <div class="perm-search-wrap">
+                            <i class="fas fa-search"></i>
+                            <input type="search" id="permSearch" class="form-control" placeholder="بحث في الصلاحيات والشاشات..." autocomplete="off">
+                        </div>
+                        <span id="permissionsCount" class="badge perm-count-badge">0 صلاحية</span>
+                    </div>
                 </div>
                 <hr class="my-2">
                 <div class="card-body" id="permissionsContainer">
@@ -124,7 +130,7 @@
                                 }
                                 if ($modulePerm) $groupTotal++;
                             @endphp
-                            <div class="perm-group mb-3{{ !empty($group['admin_only']) ? ' perm-group-admin' : '' }}" data-group="{{ $group['name'] }}">
+                            <div class="perm-group mb-3{{ !empty($group['admin_only']) ? ' perm-group-admin' : '' }}" data-group="{{ $group['name'] }}" data-search="{{ $group['name'] }}">
                                 <button type="button" class="perm-group-head">
                                     <span class="d-flex align-items-center gap-2">
                                         <i class="fas {{ $group['icon'] ?? 'fa-folder' }}"></i>
@@ -159,7 +165,7 @@
                                             <tbody>
                                                 @foreach($groupPages as $page)
                                                     @php $pageLabel = $page['label'] ?? $page['name']; @endphp
-                                                    <tr>
+                                                    <tr data-search="{{ $pageLabel }} {{ $page['name'] }}">
                                                         <td class="perm-screen">
                                                             <i class="fas {{ $page['icon'] ?? 'fa-file' }} me-1"></i>
                                                             {{ $pageLabel }}
@@ -191,14 +197,14 @@
                         @endforeach
 
                         @if($extraPermissions->count())
-                            <div class="perm-group mb-3">
+                            <div class="perm-group mb-3" data-search="صلاحيات إضافية">
                                 <button type="button" class="perm-group-head">
                                     <span><i class="fas fa-ellipsis me-2"></i><strong>صلاحيات إضافية</strong></span>
                                     <span class="badge bg-light text-dark perm-count">0 / {{ $extraPermissions->count() }}</span>
                                 </button>
                                 <div class="perm-group-body extra-perms">
                                     @foreach($extraPermissions as $perm)
-                                        <label class="extra-chip">
+                                        <label class="extra-chip" data-search="{{ $perm->name }}">
                                             <input type="checkbox" class="perm-checkbox" value="{{ $perm->id }}">
                                             {{ $perm->name }}
                                         </label>
@@ -207,6 +213,7 @@
                             </div>
                         @endif
 
+                        <div id="permSearchEmpty" class="d-none text-center py-4 text-muted">لا توجد صلاحيات مطابقة للبحث</div>
                         <button type="button" class="btn btn-success btn-lg w-100 mt-2" style="border-radius: 16px; padding: 16px;" id="savePermissionsBtn" disabled>
                             <i class="fas fa-save me-2"></i> حفظ صلاحيات المستخدم
                         </button>
@@ -250,6 +257,11 @@
 .extra-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #fff; border: 1px solid #e4ecf5; border-radius: 999px; font-size: 13px; }
 .extra-chip:has(input:checked) { background: #0a2f52; color: #f5d78a; border-color: #0a2f52; }
 .perm-group-body { background: #fff; }
+.perm-search-wrap { position: relative; min-width: 240px; }
+.perm-search-wrap i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #64748b; pointer-events: none; }
+.perm-search-wrap input { padding-inline-start: 14px; padding-inline-end: 36px; border-radius: 12px; border: 1px solid #e4ecf5; background: #f8fafc; font-family: Cairo, sans-serif; }
+.perm-search-wrap input:focus { background: #fff; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.perm-group-body tr.perm-row-hidden, .extra-chip.perm-row-hidden { display: none !important; }
 </style>
 @endsection
 
@@ -392,6 +404,41 @@ $(document).ready(function () {
 
     $('.perm-group').addClass('collapsed');
     $('.perm-group').first().removeClass('collapsed');
+
+    function normalizeSearch(value) {
+        return String(value || '').trim().toLowerCase();
+    }
+
+    function filterPermissions() {
+        var q = normalizeSearch($('#permSearch').val());
+        var any = false;
+        $('.perm-group').each(function () {
+            var $group = $(this);
+            var groupHit = !q || normalizeSearch($group.data('search')).indexOf(q) !== -1;
+            var hits = 0;
+            $group.find('tbody tr').each(function () {
+                var hit = !q || groupHit || normalizeSearch($(this).data('search')).indexOf(q) !== -1;
+                $(this).toggleClass('perm-row-hidden', !hit);
+                if (hit) hits++;
+            });
+            $group.find('.extra-chip').each(function () {
+                var hit = !q || groupHit || normalizeSearch($(this).data('search')).indexOf(q) !== -1;
+                $(this).toggleClass('perm-row-hidden', !hit);
+                if (hit) hits++;
+            });
+            var show = !q || groupHit || hits > 0;
+            $group.toggle(show);
+            if (q && show) $group.removeClass('collapsed');
+            if (show) any = true;
+        });
+        $('#permSearchEmpty').toggleClass('d-none', !q || any);
+        if (!q) {
+            $('.perm-group').show().addClass('collapsed').first().removeClass('collapsed');
+            $('.perm-group tbody tr, .extra-chip').removeClass('perm-row-hidden');
+        }
+    }
+
+    $('#permSearch').on('input', filterPermissions);
 });
 </script>
 @endpush
