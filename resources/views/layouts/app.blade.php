@@ -33,7 +33,7 @@
     <!--@vite(['resources/css/' . (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') . '.css'])-->
 
     <link rel="stylesheet" href="{{ asset('assets/css/' . (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') . '.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/hrms-ui.css') }}?v=20261225x">
+    <link rel="stylesheet" href="{{ asset('assets/css/hrms-ui.css') }}?v=20261226a">
 
   
 </head>
@@ -77,7 +77,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- App Scripts -->
-    <script  src="{{ asset('assets/js/app.js') }}?v=20261225w"></script>
+    <script  src="{{ asset('assets/js/app.js') }}?v=20261226a"></script>
     <script>
     const companyName = "{{ config('app.company_name') }}";
     const logoUrl = "{{ asset('img/logoo.jpg') }}";

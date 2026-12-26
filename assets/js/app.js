@@ -846,19 +846,50 @@ $(document).ready(function () {
             || $el.closest('.letter-type-box, .ts-wrapper, .custom-select-wrap, .dataTables_length, .dt-length').length;
     }
 
-    function hrmsEnhanceSelects(root) {
+    function hrmsSelectWantsSearch($el) {
+        if ($el.hasClass('select2') || $el.hasClass('person-select2') || $el.is('[data-select2]')) {
+            return true;
+        }
+        return $el.find('option').length > 6;
+    }
+
+    function hrmsSelectInClosedModal($el) {
+        const $modal = $el.closest('.modal');
+        return $modal.length > 0 && !$modal.hasClass('show');
+    }
+
+    function hrmsDestroySelect2($el) {
+        if ($el.hasClass('select2-hidden-accessible')) {
+            try { $el.select2('destroy'); } catch (e) {}
+        }
+        $el.next('.select2-container').remove();
+    }
+
+    function hrmsEnhanceSelects(root, force) {
         if (!$.fn.select2) return;
         $(root || document).find('select').each(function () {
             const $el = $(this);
             if (hrmsSelectIsCustom($el)) {
-                if ($el.hasClass('select2-hidden-accessible')) {
-                    try { $el.select2('destroy'); } catch (e) {}
-                }
-                $el.next('.select2-container').remove();
+                hrmsDestroySelect2($el);
                 return;
             }
-            if ($el.hasClass('select2-hidden-accessible')) return;
-            if (!$el.is(':visible') && !$el.closest('.modal').length) return;
+
+            if (!hrmsSelectWantsSearch($el)) {
+                hrmsDestroySelect2($el);
+                return;
+            }
+
+            if (!force && hrmsSelectInClosedModal($el)) {
+                return;
+            }
+
+            if ($el.hasClass('select2-hidden-accessible')) {
+                if (!force) return;
+                hrmsDestroySelect2($el);
+            }
+
+            if (!$el.is(':visible') && !$el.closest('.modal.show').length) return;
+
             const size = parseInt($el.attr('size') || '1', 10);
             if (size > 1) return;
 
@@ -869,14 +900,16 @@ $(document).ready(function () {
 
             const emptyOption = $el.find('option[value=""]').first();
             const placeholder = $el.data('placeholder') || (emptyOption.length ? emptyOption.text() : 'اختر...');
+            const $modal = $el.closest('.modal');
+            const optionCount = $el.find('option').length;
 
             $el.select2({
                 width: '100%',
                 dir: document.documentElement.getAttribute('dir') || 'rtl',
                 placeholder: placeholder,
                 allowClear: emptyOption.length > 0,
-                minimumResultsForSearch: 0,
-                dropdownParent: $el.closest('.modal').length ? $el.closest('.modal') : $(document.body),
+                minimumResultsForSearch: optionCount > 8 ? 0 : Infinity,
+                dropdownParent: $modal.length ? $modal : $(document.body),
                 language: {
                     noResults: function () { return 'لا توجد نتائج'; },
                     searching: function () { return 'جاري البحث...'; }
@@ -918,22 +951,25 @@ $(document).ready(function () {
     hrmsEnhanceSelects(document);
 
     $(document).on('shown.bs.modal', function (e) {
-        hrmsEnhanceSelects(e.target);
+        hrmsEnhanceSelects(e.target, true);
     });
 
     $(document).ajaxComplete(function () {
         hrmsEnhanceSelects(document);
     });
 
-    $(document).on('select2:open', function () {
+    $(document).on('select2:open', function (e) {
+        const $select = $(e.target);
         setTimeout(function () {
             const searchField = document.querySelector('.select2-container--open .select2-search__field');
             if (searchField) {
-                if (!searchField.getAttribute('placeholder')) {
-                    searchField.setAttribute('placeholder', 'ابحث بالاسم أو الرقم الوظيفي');
-                }
+                const hint = $select.data('placeholder') || 'ابحث...';
+                searchField.setAttribute('placeholder', hint);
+                searchField.value = '';
                 searchField.focus();
             }
+            const $results = $('.select2-container--open .select2-results__options');
+            $results.css({ maxHeight: '280px', overflowY: 'auto' });
         }, 30);
     });
 });

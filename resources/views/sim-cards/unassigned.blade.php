@@ -83,52 +83,53 @@
                                             @endcan
                                         </td>
                                     </tr>
-
-                                    <!-- مودال التعيين -->
-                                    <div class="modal fade" id="assignModal{{ $sim->id }}" tabindex="-1">
-                                        <div class="modal-dialog modal-lg">
-                                            <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h5 class="modal-title">👤 تعيين الشريحة {{ $sim->number }}</h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <form action="{{ route('sim-cards.assign', $sim->id) }}" method="POST">
-                                                        @csrf
-                                                        <div class="row">
-                                                            <div class="col-md-6 mb-3">
-                                                                <label class="form-label">نوع الشخص:</label>
-                                                                <select class="form-control person-type-select" name="person_type" required>
-                                                                    <option value="">اختر النوع</option>
-                                                                    <option value="employee">موظف</option>
-                                                                    <option value="board_member">غير موظف</option>
-                                                                </select>
-                                                            </div>
-                                                            <div class="col-md-6 mb-3">
-                                                                <label class="form-label">اختر الشخص:</label>
-                                                                <select class="form-control person-select2" name="person_id" required>
-                                                                    <option value="">اختر الشخص أولاً</option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                        <div class="mb-3">
-                                                            <label class="form-label">تاريخ الأستلام:</label>
-                                                            <input type="date" class="form-control" name="assignment_date" 
-                                                                   value="{{ now()->format('Y-m-d') }}" required>
-                                                        </div>
-                                                        <div class="d-flex gap-2">
-                                                            <button type="submit" class="btn btn-primary w-50">✅ تعيين</button>
-                                                            <button type="button" class="btn btn-secondary w-50" data-bs-dismiss="modal">❌ إغلاق</button>
-                                                        </div>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
                                     @endforeach
                                 </tbody>
                             </table>
                         </div>
+
+                        @foreach($simCards as $sim)
+                        <div class="modal fade" id="assignModal{{ $sim->id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">👤 تعيين الشريحة {{ $sim->number }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <form action="{{ route('sim-cards.assign', $sim->id) }}" method="POST">
+                                            @csrf
+                                            <div class="row">
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label">نوع الشخص:</label>
+                                                    <select class="form-control person-type-select no-select2" name="person_type" required>
+                                                        <option value="">اختر النوع</option>
+                                                        <option value="employee">موظف</option>
+                                                        <option value="board_member">غير موظف</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label">اختر الشخص:</label>
+                                                    <select class="form-control person-select2" name="person_id" required data-placeholder="ابحث بالاسم">
+                                                        <option value="">اختر الشخص أولاً</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">تاريخ الأستلام:</label>
+                                                <input type="date" class="form-control" name="assignment_date"
+                                                       value="{{ now()->format('Y-m-d') }}" required>
+                                            </div>
+                                            <div class="d-flex gap-2">
+                                                <button type="submit" class="btn btn-primary w-50">✅ تعيين</button>
+                                                <button type="button" class="btn btn-secondary w-50" data-bs-dismiss="modal">❌ إغلاق</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        @endforeach
                     @endif
                 </div>
             </div>
@@ -158,7 +159,7 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">الشركة:</label>
-                            <select class="form-control" name="company" required>
+                            <select class="form-control no-select2" name="company" required>
                                 <option value="">اختر الشركة</option>
                                 <option value="ليبيانا">ليبيانا</option>
                                 <option value="المدار">المدار</option>
@@ -187,9 +188,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // البحث في الجدول
     const searchInput = document.getElementById('searchInput');
     const table = document.getElementById('simCardsTable');
-    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    const rows = table ? table.getElementsByTagName('tbody')[0].getElementsByTagName('tr') : [];
 
-    searchInput.addEventListener('keyup', function() {
+    if (searchInput) searchInput.addEventListener('keyup', function() {
         const searchText = this.value.toLowerCase();
         
         for (let i = 0; i < rows.length; i++) {
@@ -225,7 +226,9 @@ document.addEventListener('DOMContentLoaded', function() {
     function updatePersonSelect2(selectElement, personType) {
         const personSelect = $(selectElement).closest('.modal').find('.person-select2');
         
-        personSelect.select2('destroy');
+        if (personSelect.hasClass('select2-hidden-accessible')) {
+            try { personSelect.select2('destroy'); } catch (e) {}
+        }
         personSelect.empty();
         
         if (personType === 'employee') {
