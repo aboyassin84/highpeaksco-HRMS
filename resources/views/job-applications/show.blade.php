@@ -547,14 +547,18 @@
                             <span class="gold">✦</span> تفاصيل طلب التوظيف
                         </h5>
                         <div>
+                            @can('طباعة')
                             <a href="{{ route('job-applications.print', $jobApplication) }}" target="_blank" class="btn btn-gold btn-sm">
                                 <i class="fas fa-print me-1"></i> طباعة
                             </a>
+                            @endcan
+                            @can('تعديل')
                             @if($jobApplication->status != 'تم التعيين')
                             <a href="{{ route('job-applications.edit', $jobApplication) }}" class="btn btn-warning btn-sm">
                                 <i class="fas fa-edit me-1"></i> تعديل
                             </a>
                             @endif
+                            @endcan
                             <a href="{{ route('job-applications.index') }}" class="btn btn-light btn-sm">
                                 <i class="fas fa-arrow-right me-1"></i> رجوع
                             </a>
@@ -597,11 +601,13 @@
                         
                         {{-- ✅ الحالة: جديد --}}
                         @if($jobApplication->status == 'جديد')
+                            @can('طباعة')
                             <div class="col-md-4">
                                 <a href="{{ route('job-applications.print-empty-form') }}" target="_blank" class="btn btn-outline-primary w-100">
                                     <i class="fas fa-print me-2"></i> طباعة نموذج فارغ
                                 </a>
                             </div>
+                            @endcan
                             <div class="col-md-4">
                                 <button type="button" class="btn btn-warning w-100" onclick="openUploadModal()">
                                     <i class="fas fa-upload me-2"></i> رفع مستندات
@@ -774,9 +780,11 @@
                                                         <i class="fas fa-eye me-1"></i> عرض
                                                     </a>
                                                 @endif
+                                                @can('حذف')
                                                 <a href="{{ route('job-applications.delete-attachment', $jobApplication) }}" class="btn btn-danger" title="حذف الملف" onclick="return confirm('هل أنت متأكد من حذف الملف المرفق؟')">
                                                     <i class="fas fa-trash me-1"></i> حذف
                                                 </a>
+                                                @endcan
                                             </div>
                                         </div>
                                     @else
@@ -784,9 +792,11 @@
                                             <i class="fas fa-paperclip"></i>
                                             <span>لا يوجد ملف مرفق</span>
                                             <div class="mt-2">
+                                                @can('تعديل')
                                                 <a href="{{ route('job-applications.edit', $jobApplication) }}" class="btn btn-sm btn-gold">
                                                     <i class="fas fa-upload me-1"></i> إضافة ملف
                                                 </a>
+                                                @endcan
                                             </div>
                                         </div>
                                     @endif
@@ -824,11 +834,13 @@
                                                 <a href="{{ asset('public/storage/' . $doc->file_path) }}" target="_blank" class="btn btn-sm btn-primary">
                                                     <i class="fas fa-eye"></i>
                                                 </a>
+                                                @can('حذف')
                                                 <a href="{{ route('job-applications.delete-document', $doc) }}" 
                                                    class="btn btn-sm btn-danger"
                                                    onclick="return confirm('هل أنت متأكد من حذف هذا المستند؟')">
                                                     <i class="fas fa-trash"></i>
                                                 </a>
+                                                @endcan
                                             </div>
                                         </div>
                                         @endforeach
@@ -965,14 +977,18 @@
                                 <i class="fas fa-user me-2"></i> عرض بيانات الموظف
                             </a>
                         @endif
+                        @can('طباعة')
                         <a href="{{ route('job-applications.print', $jobApplication) }}" target="_blank" class="btn btn-gold btn-lg px-4">
                             <i class="fas fa-print me-2"></i> طباعة الطلب
                         </a>
+                        @endcan
+                        @can('تعديل')
                         @if($jobApplication->status != 'تم التعيين')
                             <a href="{{ route('job-applications.edit', $jobApplication) }}" class="btn btn-warning btn-lg px-4">
                                 <i class="fas fa-edit me-2"></i> تعديل
                             </a>
                         @endif
+                        @endcan
                     </div>
 
                 </div>

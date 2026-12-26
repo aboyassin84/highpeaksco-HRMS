@@ -12,10 +12,10 @@ class ProjectController extends Controller
 {
     public function index()
     {
-        // استخدام activeEmployees بدلاً من employees
+        $projectIds = Auth::user()->accessibleProjectIds();
         $projects = Project::withCount(['activeEmployees' => function ($query) {
             $query->where('is_active', 1);
-        }])->get();
+        }])->whereIn('id', $projectIds)->get();
         
         // إعادة تسمية العداد ليتوافق مع الفيو
         foreach($projects as $project) {

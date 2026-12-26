@@ -20,15 +20,14 @@ class DailyMovementAlertController extends Controller
     public function create(Request $request)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
-        $projectIds = is_array($projectIds) ? $projectIds : [];
+        $projectIds = $user->accessibleProjectIds();
 
         $date = $request->query('date', now()->format('Y-m-d'));
         $parsedDate = Carbon::parse($date);
         $selectedProject = $request->query('project');
         $selectedDepartment = $request->query('department');
 
-        $projects = Project::whereIn('id', $projectIds)->get();
+        $projects = Project::whereIn('id', $projectIds)->orderBy('name')->get();
 
         $departments = collect();
 
@@ -44,7 +43,7 @@ class DailyMovementAlertController extends Controller
         $checkInEmployees = collect();
         $checkInAlertRecords = collect();
 
-        if ($selectedProject && in_array($selectedProject, $projectIds)) {
+        if ($selectedProject && in_array((int) $selectedProject, $projectIds, true)) {
             $departments = Department::whereHas('employees', function ($q) use ($selectedProject) {
                 $q->where('project_id', $selectedProject);
             })->get();
@@ -347,7 +346,7 @@ class DailyMovementAlertController extends Controller
     public function store(Request $request)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
 
         $validated = $request->validate([
             'date' => 'required|date',
@@ -459,12 +458,13 @@ class DailyMovementAlertController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
 
         $selectedMonth = $request->month ?? date('Y-m');
         $selectedProject = $request->project_id;
 
         $query = DailyMovementAlert::with(['employee', 'project', 'creator', 'reader'])
+            ->whereIn('project_id', $projectIds)
             ->whereYear('alert_date', substr($selectedMonth, 0, 4))
             ->whereMonth('alert_date', substr($selectedMonth, 5, 2));
 
@@ -474,8 +474,8 @@ class DailyMovementAlertController extends Controller
             $query->where('created_by', Auth::id());
         }
 
-        if ($selectedProject) {
-            $query->where('project_id', $selectedProject);
+        if ($selectedProject && in_array((int) $selectedProject, $projectIds, true)) {
+            $query->where('project_id', (int) $selectedProject);
         }
 
         if ($request->filter === 'unread') {
@@ -527,7 +527,7 @@ class DailyMovementAlertController extends Controller
         $totalReports = count($reports);
         $unreadReports = collect($reports)->where('status', 'pending')->count();
 
-        $projects = Project::whereIn('id', $projectIds)->get();
+        $projects = Project::whereIn('id', $projectIds)->orderBy('name')->get();
 
         $availableMonths = DailyMovementAlert::whereIn('project_id', $projectIds)
             ->selectRaw('DATE_FORMAT(alert_date, "%Y-%m") as month')
@@ -567,7 +567,7 @@ class DailyMovementAlertController extends Controller
     public function showSavedAlerts(Request $request)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
 
         $date = $request->query('date');
         $projectId = $request->query('project_id');
@@ -575,7 +575,7 @@ class DailyMovementAlertController extends Controller
         $employeeId = $request->query('employee_id');
         $mode = $request->query('mode', 'daily');
 
-        $projects = Project::whereIn('id', $projectIds)->get();
+        $projects = Project::whereIn('id', $projectIds)->orderBy('name')->get();
         $departments = collect();
         $employees = collect();
         $alerts = collect();
@@ -585,6 +585,10 @@ class DailyMovementAlertController extends Controller
         // ✅ القيم الافتراضية للتواريخ (أول الشهر الحالي → اليوم)
         $defaultFromDate = $request->query('from_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $defaultToDate = $request->query('to_date', Carbon::now()->format('Y-m-d'));
+
+        if ($projectId && !in_array((int) $projectId, $projectIds, true)) {
+            $projectId = null;
+        }
 
         if ($projectId) {
             $departments = Department::whereHas('employees', function ($q) use ($projectId) {
@@ -601,7 +605,7 @@ class DailyMovementAlertController extends Controller
         // ============================================================
         // وضع 1: عرض تنبيهات يوم محدد
         // ============================================================
-        if ($mode === 'daily' && $date && $projectId && in_array($projectId, $projectIds)) {
+        if ($mode === 'daily' && $date && $projectId && in_array((int) $projectId, $projectIds, true)) {
             $query = DailyMovementAlert::with(['employee.department', 'project'])
                 ->whereDate('alert_date', $date)
                 ->where('project_id', $projectId);
@@ -619,7 +623,7 @@ class DailyMovementAlertController extends Controller
         if ($mode === 'employee_history' && $employeeId && $projectId) {
             $selectedEmployee = Employee::with('department', 'project')->find($employeeId);
 
-            if ($selectedEmployee && in_array($selectedEmployee->project_id, $projectIds)) {
+            if ($selectedEmployee && in_array((int) $selectedEmployee->project_id, $projectIds, true)) {
                 $query = DailyMovementAlert::with(['employee.department', 'project'])
                     ->where('employee_id', $employeeId);
 
@@ -660,7 +664,7 @@ class DailyMovementAlertController extends Controller
     public function print(Request $request, $date = null, $projectId = null)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
 
         if (!$date) {
             $date = $request->query('date', now()->format('Y-m-d'));
@@ -668,6 +672,10 @@ class DailyMovementAlertController extends Controller
 
         if (!$projectId) {
             $projectId = $request->query('project_id', $projectIds[0] ?? null);
+        }
+
+        if (!$projectId || !in_array((int) $projectId, $projectIds, true)) {
+            abort(403, 'غير مصرح لك');
         }
 
         $alerts = DailyMovementAlert::with(['employee', 'project', 'creator', 'reader'])
@@ -712,9 +720,9 @@ class DailyMovementAlertController extends Controller
     public function printSingle(DailyMovementAlert $alert)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
 
-        if (!in_array($alert->project_id, $projectIds)) {
+        if (!in_array((int) $alert->project_id, $projectIds, true)) {
             abort(403, 'غير مصرح لك');
         }
 
@@ -740,9 +748,9 @@ class DailyMovementAlertController extends Controller
     public function markAsRead(DailyMovementAlert $alert)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
 
-        if (!in_array($alert->project_id, $projectIds)) {
+        if (!in_array((int) $alert->project_id, $projectIds, true)) {
             abort(403, 'غير مصرح لك');
         }
 

@@ -17,7 +17,9 @@ class ContainerLocationController extends Controller
      */
     public function index()
     {
+        $projectIds = Auth::user()->accessibleProjectIds();
         $locations = ContainerLocation::with(['container', 'project', 'movedBy'])
+            ->whereIn('project_id', $projectIds)
             ->orderBy('start_date', 'desc')
             ->paginate(20);
         
@@ -33,7 +35,7 @@ class ContainerLocationController extends Controller
             ->select('id', 'name', 'code')
             ->get();
         
-        $projectIds = Auth::user()->projects()->pluck('project_id')->toArray();
+        $projectIds = Auth::user()->accessibleProjectIds();
         $projects = Project::where('is_active', true)
             ->whereIn('id', $projectIds)
             ->orderBy('name')
@@ -54,6 +56,10 @@ class ContainerLocationController extends Controller
             'location_details' => 'nullable|string|max:500',
             'notes' => 'nullable|string',
         ]);
+
+        if (!Auth::user()->canAccessProject($validated['project_id'])) {
+            abort(403, 'غير مصرح لك بهذا المشروع');
+        }
 
         // إغلاق الموقع السابق (إذا وجد)
         $previousLocation = ContainerLocation::where('container_id', $validated['container_id'])
@@ -109,7 +115,9 @@ class ContainerLocationController extends Controller
      */
     public function currentLocations()
     {
+        $projectIds = Auth::user()->accessibleProjectIds();
         $currentLocations = ContainerLocation::whereNull('end_date')
+            ->whereIn('project_id', $projectIds)
             ->with(['container', 'project'])
             ->orderBy('start_date', 'desc')
             ->get();
@@ -122,6 +130,10 @@ class ContainerLocationController extends Controller
      */
     public function byProject(Project $project)
     {
+        if (!Auth::user()->canAccessProject($project->id)) {
+            abort(403, 'غير مصرح لك بهذا المشروع');
+        }
+
         $locations = ContainerLocation::where('project_id', $project->id)
             ->whereNull('end_date')
             ->with('container')

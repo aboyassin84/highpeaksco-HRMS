@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تسجيل الدخول - شركة 2ME</title>
+    <title>تسجيل الدخول - {{ config('app.company_name') }}</title>
     <!-- تضمين Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- تضمين Google Fonts لخط Cairo -->
@@ -190,12 +190,9 @@ a {
             <button type="submit" class="btn btn-primary">تسجيل الدخول</button>
         </form>
 
-        <!-- اسم الشركة المنتجة -->
-          <a href="https://2metech.net" target="_blank">
-    <div class="producer-company">
-        منظومة برمجية من <span>شركة 2ME للحلول التقنية</span>
-    </div>
-</a>
+        <div class="producer-company">
+            {{ config('app.company_name') }}
+        </div>
     </div>
 
     <!-- تضمين Bootstrap JS -->

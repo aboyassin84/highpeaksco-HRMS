@@ -169,12 +169,16 @@
                 <span style="color: #c9a84c;">✦</span> طلبات التوظيف
             </h5>
             <div>
+                @can('إضافة')
                 <a href="{{ route('job-applications.create') }}" class="btn btn-gold btn-sm">
                     <i class="fas fa-plus me-1"></i> طلب جديد
                 </a>
+                @endcan
+                @can('طباعة')
                 <a href="{{ route('job-applications.print-empty-form') }}" target="_blank" class="btn btn-light btn-sm">
                     <i class="fas fa-print me-1"></i> نموذج ورقي
                 </a>
+                @endcan
             </div>
         </div>
         
@@ -320,20 +324,26 @@
                                     <a href="{{ route('job-applications.show', $app) }}" class="btn btn-sm btn-info text-white" title="عرض">
                                         <i class="fas fa-eye"></i>
                                     </a>
+                                    @can('تعديل')
                                     @if($app->status != 'تم التعيين')
                                     <a href="{{ route('job-applications.edit', $app) }}" class="btn btn-sm btn-warning" title="تعديل">
                                         <i class="fas fa-edit"></i>
                                     </a>
                                     @endif
+                                    @endcan
+                                    @can('حذف')
                                     <form action="{{ route('job-applications.destroy', $app) }}" method="POST" class="d-inline" onsubmit="return confirm('هل أنت متأكد من حذف هذا الطلب؟')">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-danger" title="حذف">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </form>
+                                    @endcan
+                                    @can('طباعة')
                                     <a href="{{ route('job-applications.print', $app) }}" target="_blank" class="btn btn-sm btn-secondary" title="طباعة">
                                         <i class="fas fa-print"></i>
                                     </a>
+                                    @endcan
                                 </td>
                             </tr>
                             @empty

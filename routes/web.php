@@ -1390,15 +1390,23 @@ Route::prefix('meal-allowance')->name('meal-allowance.')->group(function () {
 // API routes للخيارات
 Route::middleware(['auth'])->prefix('api')->name('api.')->group(function () {
     Route::get('/projects', function() {
-        return \App\Models\Project::select('id', 'name')->get();
+        $projectIds = Auth::user()->accessibleProjectIds();
+        return \App\Models\Project::select('id', 'name')
+            ->whereIn('id', $projectIds)
+            ->orderBy('name')
+            ->get();
     })->name('projects');
     
     Route::get('/departments', function() {
-        return \App\Models\Department::select('id', 'name')->get();
+        return \App\Models\Department::select('id', 'name')->orderBy('name')->get();
     })->name('departments');
     
     Route::get('/employees', function() {
-        return \App\Models\Employee::select('id', 'name')->get();
+        $projectIds = Auth::user()->accessibleProjectIds();
+        return \App\Models\Employee::select('id', 'name')
+            ->whereIn('project_id', $projectIds)
+            ->orderBy('name')
+            ->get();
     })->name('employees');
 });
 // ========== توزيع الأضاحي ==========
@@ -1409,15 +1417,17 @@ Route::middleware(['auth'])->prefix('api')->name('api.')->group(function () {
 Route::middleware(['auth'])->group(function () {
     
     Route::get('/sacrifice', function () {
-    $projects = Project::orderBy('name')->get();
+    $projectIds = Auth::user()->accessibleProjectIds();
+    $projects = Project::whereIn('id', $projectIds)->orderBy('name')->get();
     $departments = Department::orderBy('name')->get();
     
     $query = Employee::with(['project', 'department'])
-        ->where('is_active', true);
+        ->where('is_active', true)
+        ->whereIn('project_id', $projectIds);
     
     // فلتر المشروع
-    if (request('project_id')) {
-        $query->where('project_id', request('project_id'));
+    if (request('project_id') && in_array((int) request('project_id'), $projectIds, true)) {
+        $query->where('project_id', (int) request('project_id'));
     }
     
     // فلتر القسم
@@ -1440,8 +1450,9 @@ Route::middleware(['auth'])->group(function () {
     $employeeIds = $employees->pluck('id')->toArray();
     $distributedCount = SacrificeDistribution::whereIn('employee_id', $employeeIds)->count();
     
-    // ✅ إجمالي كل الخرفان المنصرفة في كل المشاريع
-    $totalAllSheep = SacrificeDistribution::count();
+    $totalAllSheep = SacrificeDistribution::whereHas('employee', function ($q) use ($projectIds) {
+        $q->whereIn('project_id', $projectIds);
+    })->count();
     
     return view('employees.distribution', compact('projects', 'departments', 'employees', 'distributedCount', 'totalAllSheep'));
 })->name('sacrifice.index');

@@ -31,7 +31,15 @@ public function index()
 
 // في OilManagementController.php - تعديل دالة index داخل الـ map
 
+$projectIds = Auth::user()->accessibleProjectIds();
 $recentDispenses = Dispense::with(['inventoryItem', 'vehicle', 'employee', 'boardMember', 'employee.department'])
+    ->where(function ($q) use ($projectIds) {
+        $q->whereHas('employee', function ($eq) use ($projectIds) {
+            $eq->whereIn('project_id', $projectIds);
+        })->orWhereHas('boardMember', function ($bq) use ($projectIds) {
+            $bq->whereIn('project_id', $projectIds);
+        });
+    })
     ->latest('dispense_date')
     ->get()
     ->groupBy(function($dispense) {
@@ -540,18 +548,17 @@ public function dispenseReport(Request $request)
     $dispenses = $query->paginate(50);
     
     // جلب السيارات التي لها صرفيات في الفترة المحددة
+    $scopeIds = $requestedProjectId ? [(int) $requestedProjectId] : $projectIds;
+    $scopeByProjects = function ($query) use ($scopeIds) {
+        $query->where(function ($q) use ($scopeIds) {
+            $q->whereHas('employee', fn ($eq) => $eq->whereIn('project_id', $scopeIds))
+              ->orWhereHas('boardMember', fn ($bq) => $bq->whereIn('project_id', $scopeIds));
+        });
+    };
+
     $vehicleIdsWithDispenses = Dispense::whereDate('dispense_date', '>=', $fromDate)
         ->whereDate('dispense_date', '<=', $toDate);
-    
-    if ($request->project_id) {
-        $vehicleIdsWithDispenses->where(function($q) use ($request) {
-            $q->whereHas('employee', function($eq) use ($request) {
-                $eq->where('project_id', $request->project_id);
-            })->orWhereHas('boardMember', function($bq) use ($request) {
-                $bq->where('project_id', $request->project_id);
-            });
-        });
-    }
+    $scopeByProjects($vehicleIdsWithDispenses);
     
     $vehicleIdsWithDispenses = $vehicleIdsWithDispenses->distinct()->pluck('vehicle_id');
     $vehiclesWithDispenses = Vehicle::whereIn('id', $vehicleIdsWithDispenses)->orderBy('name')->get();
@@ -560,36 +567,18 @@ public function dispenseReport(Request $request)
     $totalOilLiters = Dispense::whereHas('inventoryItem', fn($q) => $q->where('type', 'oil'))
         ->whereDate('dispense_date', '>=', $fromDate)
         ->whereDate('dispense_date', '<=', $toDate);
-    
-    if ($request->project_id) {
-        $totalOilLiters->where(function($q) use ($request) {
-            $q->whereHas('employee', fn($eq) => $eq->where('project_id', $request->project_id))
-              ->orWhereHas('boardMember', fn($bq) => $bq->where('project_id', $request->project_id));
-        });
-    }
+    $scopeByProjects($totalOilLiters);
     $totalOilLiters = $totalOilLiters->sum('quantity');
     
     $totalFilters = Dispense::whereHas('inventoryItem', fn($q) => $q->where('type', 'filter'))
         ->whereDate('dispense_date', '>=', $fromDate)
         ->whereDate('dispense_date', '<=', $toDate);
-    
-    if ($request->project_id) {
-        $totalFilters->where(function($q) use ($request) {
-            $q->whereHas('employee', fn($eq) => $eq->where('project_id', $request->project_id))
-              ->orWhereHas('boardMember', fn($bq) => $bq->where('project_id', $request->project_id));
-        });
-    }
+    $scopeByProjects($totalFilters);
     $totalFilters = $totalFilters->sum('quantity');
     
     $totalDispenses = Dispense::whereDate('dispense_date', '>=', $fromDate)
         ->whereDate('dispense_date', '<=', $toDate);
-    
-    if ($request->project_id) {
-        $totalDispenses->where(function($q) use ($request) {
-            $q->whereHas('employee', fn($eq) => $eq->where('project_id', $request->project_id))
-              ->orWhereHas('boardMember', fn($bq) => $bq->where('project_id', $request->project_id));
-        });
-    }
+    $scopeByProjects($totalDispenses);
     $totalDispenses = $totalDispenses->count();
     
     // إحصائيات الشهر السابق للمقارنة
@@ -599,25 +588,13 @@ public function dispenseReport(Request $request)
     $lastMonthOilLiters = Dispense::whereHas('inventoryItem', fn($q) => $q->where('type', 'oil'))
         ->whereDate('dispense_date', '>=', $lastMonthFrom)
         ->whereDate('dispense_date', '<=', $lastMonthTo);
-    
-    if ($request->project_id) {
-        $lastMonthOilLiters->where(function($q) use ($request) {
-            $q->whereHas('employee', fn($eq) => $eq->where('project_id', $request->project_id))
-              ->orWhereHas('boardMember', fn($bq) => $bq->where('project_id', $request->project_id));
-        });
-    }
+    $scopeByProjects($lastMonthOilLiters);
     $lastMonthOilLiters = $lastMonthOilLiters->sum('quantity');
     
     $lastMonthFilters = Dispense::whereHas('inventoryItem', fn($q) => $q->where('type', 'filter'))
         ->whereDate('dispense_date', '>=', $lastMonthFrom)
         ->whereDate('dispense_date', '<=', $lastMonthTo);
-    
-    if ($request->project_id) {
-        $lastMonthFilters->where(function($q) use ($request) {
-            $q->whereHas('employee', fn($eq) => $eq->where('project_id', $request->project_id))
-              ->orWhereHas('boardMember', fn($bq) => $bq->where('project_id', $request->project_id));
-        });
-    }
+    $scopeByProjects($lastMonthFilters);
     $lastMonthFilters = $lastMonthFilters->sum('quantity');
     
     // جلب المشاريع للفلتر

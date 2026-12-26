@@ -9,7 +9,8 @@ use App\Models\Project;
 use App\Models\Shift;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
-use App\Models\JobTitle; 
+use App\Models\JobTitle;
+use App\Support\HrmsPermission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,8 @@ $statuses = ['جديد', 'في انتظار المستندات', 'تم استل�
      */
 public function create()
     {
+        $this->authorizeJobApplicationAction('create');
+
         /** @var User $user */
         $user = Auth::user();
         $projectIds = $user->projects()->pluck('project_id')->toArray();
@@ -87,6 +90,8 @@ public function create()
      */
     public function store(Request $request)
     {
+        $this->authorizeJobApplicationAction('create');
+
         /** @var User $user */
         $user = Auth::user();
         $projectIds = $user->projects()->pluck('project_id')->toArray();
@@ -244,6 +249,8 @@ public function create()
      */
    public function edit(JobApplication $jobApplication)
     {
+        $this->authorizeJobApplicationAction('edit');
+
         /** @var User $user */
         $user = Auth::user();
         $projectIds = $user->projects()->pluck('project_id')->toArray();
@@ -274,6 +281,8 @@ public function create()
      */
     public function update(Request $request, JobApplication $jobApplication)
     {
+        $this->authorizeJobApplicationAction('edit');
+
         $validator = Validator::make($request->all(), [
             'full_name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
@@ -362,6 +371,8 @@ public function create()
      */
     public function destroy(JobApplication $jobApplication)
     {
+        $this->authorizeJobApplicationAction('delete');
+
         /** @var User $user */
         $user = Auth::user();
         $projectIds = $user->projects()->pluck('project_id')->toArray();
@@ -557,6 +568,8 @@ public function create()
      */
     public function deleteDocument(JobApplicationDocument $document)
     {
+        $this->authorizeJobApplicationAction('delete');
+
         DB::beginTransaction();
         try {
             if (Storage::disk('public')->exists($document->file_path)) {
@@ -712,6 +725,8 @@ public function convertToEmployee(Request $request, JobApplication $jobApplicati
      */
     public function deleteAttachment(JobApplication $jobApplication)
     {
+        $this->authorizeJobApplicationAction('delete');
+
         DB::beginTransaction();
         try {
             $attachments = $jobApplication->attachments;
@@ -767,6 +782,8 @@ public function convertToEmployee(Request $request, JobApplication $jobApplicati
      */
     public function printEmptyForm()
     {
+        $this->authorizeJobApplicationAction('print');
+
         return view('job-applications.empty-form');
     }
 
@@ -775,6 +792,8 @@ public function convertToEmployee(Request $request, JobApplication $jobApplicati
      */
     public function printApplication(JobApplication $jobApplication)
     {
+        $this->authorizeJobApplicationAction('print');
+
         return view('job-applications.print', compact('jobApplication'));
     }
 
@@ -803,5 +822,15 @@ public function convertToEmployee(Request $request, JobApplication $jobApplicati
             : '0';
 
         return $personalData;
+    }
+
+    private function authorizeJobApplicationAction(string $action): void
+    {
+        $ability = HrmsPermission::actionPermissionName('طلبات التوظيف', $action);
+        $user = Auth::user();
+
+        if (!$user || (!$user->can($ability) && !$user->can(HrmsPermission::ACTIONS[$action] ?? $action))) {
+            abort(403, 'غير مصرح لك');
+        }
     }
 }

@@ -21,9 +21,9 @@ class MemoController extends Controller
     public function create()
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
 
-        $projects = Project::whereIn('id', $projectIds)->get();
+        $projects = Project::whereIn('id', $projectIds)->orderBy('name')->get();
         $memoTypes = $this->getMemoTypes();
 
         return view('memos.create', compact('projects', 'memoTypes'));
@@ -34,17 +34,25 @@ class MemoController extends Controller
      */
     public function getEmployeesByProject(Request $request)
     {
-        $projectId = $request->project_id;
+        $projectId = (int) $request->project_id;
+        $projectIds = Auth::user()->accessibleProjectIds();
+        if ($projectId && !in_array($projectId, $projectIds, true)) {
+            return response()->json(['success' => false, 'employees' => []], 403);
+        }
+
         $onlyInactive = $request->has('only_inactive') && $request->only_inactive == 'true';
 
-        $query = Employee::with(['department', 'project', 'shift']);
+        $query = Employee::with(['department', 'project', 'shift'])
+            ->whereIn('project_id', $projectIds);
 
         // ===== فلترة حسب حالة الموظف =====
         if ($onlyInactive) {
             $query->where('is_active', false);
         } else {
-            $query->where('is_active', true)
-                  ->where('project_id', $projectId);
+            $query->where('is_active', true);
+            if ($projectId) {
+                $query->where('project_id', $projectId);
+            }
         }
 
         $employees = $query->get()
@@ -78,8 +86,8 @@ class MemoController extends Controller
     public function getProjects()
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
-        $projects = Project::whereIn('id', $projectIds)->select('id', 'name')->get();
+        $projectIds = $user->accessibleProjectIds();
+        $projects = Project::whereIn('id', $projectIds)->select('id', 'name')->orderBy('name')->get();
         
         return response()->json(['success' => true, 'projects' => $projects]);
     }
@@ -174,6 +182,14 @@ class MemoController extends Controller
                 'success' => false,
                 'message' => '⚠️ الموظف غير موجود'
             ], 400);
+        }
+
+        if (!Auth::user()->canAccessProject($request->project_id)
+            || ($employee->project_id && !Auth::user()->canAccessProject($employee->project_id))) {
+            return response()->json([
+                'success' => false,
+                'message' => '⚠️ غير مصرح لك بهذا المشروع'
+            ], 403);
         }
 
         $data = $request->data;
@@ -576,9 +592,9 @@ class MemoController extends Controller
     public function markAsRead(Memo $memo)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
         
-        if (!in_array($memo->project_id, $projectIds)) {
+        if (!in_array((int) $memo->project_id, $projectIds, true)) {
             abort(403, 'غير مصرح لك بعرض هذه المذكرة');
         }
 
@@ -606,9 +622,10 @@ class MemoController extends Controller
 public function index(Request $request)
 {
     $user = Auth::user();
-    $projectIds = $user->projects()->pluck('project_id')->toArray();
+    $projectIds = $user->accessibleProjectIds();
 
-    $query = Memo::with(['employee', 'project', 'creator', 'approver']);
+    $query = Memo::with(['employee', 'project', 'creator', 'approver'])
+        ->whereIn('project_id', $projectIds);
 
     // ✅ فلتر الشهر - ديفولت الشهر الحالي
     $selectedMonth = $request->month ?? date('Y-m');
@@ -668,8 +685,8 @@ public function index(Request $request)
         $query->where('memo_type', $request->memo_type);
     }
 
-    if ($request->project_id) {
-        $query->where('project_id', $request->project_id);
+    if ($request->project_id && in_array((int) $request->project_id, $projectIds, true)) {
+        $query->where('project_id', (int) $request->project_id);
     }
 
     if ($request->employee_id) {
@@ -687,7 +704,7 @@ public function index(Request $request)
 
     $memos = $query->orderBy('created_at', 'desc')->get();
     $memoTypes = $this->getMemoTypes();
-    $projects = Project::whereIn('id', $projectIds)->get();
+    $projects = Project::whereIn('id', $projectIds)->orderBy('name')->get();
 
     // ✅ إحصائيات المذكرات غير المقروءة للشهر الحالي
     $unreadQuery = Memo::whereIn('project_id', $projectIds)
@@ -754,9 +771,9 @@ public function index(Request $request)
     public function print(Memo $memo)
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
         
-        if (!in_array($memo->project_id, $projectIds)) {
+        if (!in_array((int) $memo->project_id, $projectIds, true)) {
             abort(403, 'غير مصرح لك بعرض هذه المذكرة');
         }
 
@@ -810,7 +827,7 @@ public function index(Request $request)
     public function getStats()
     {
         $user = Auth::user();
-        $projectIds = $user->projects()->pluck('project_id')->toArray();
+        $projectIds = $user->accessibleProjectIds();
 
         $stats = [
             'total' => Memo::whereIn('project_id', $projectIds)->count(),

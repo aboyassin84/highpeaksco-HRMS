@@ -93,6 +93,23 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(Project::class, 'user_project', 'user_id', 'project_id');
     }
+
+    public function accessibleProjectIds(): array
+    {
+        return $this->projects()
+            ->pluck('projects.id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    public function canAccessProject($projectId): bool
+    {
+        $projectId = (int) $projectId;
+
+        return $projectId > 0 && in_array($projectId, $this->accessibleProjectIds(), true);
+    }
       /**
      * العلاقة مع الخصومات المحذوفة
      */

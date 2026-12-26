@@ -23,8 +23,10 @@ class ScaffoldController extends Controller
 // ==========================================
 public function index()
 {
-    $projectIds = Auth::user()->projects()->pluck('project_id')->toArray();
-    $scaffolds = Scaffold::with(['balances.project'])->orderBy('id', 'desc')->get();
+    $projectIds = Auth::user()->accessibleProjectIds();
+    $scaffolds = Scaffold::with(['balances' => function ($q) use ($projectIds) {
+        $q->whereIn('project_id', $projectIds)->with('project');
+    }])->orderBy('id', 'desc')->get();
     $projects = Project::where('is_active', true)
         ->whereIn('id', $projectIds)
         ->orderBy('name')
@@ -178,6 +180,11 @@ public function index()
         'delivered_by' => 'nullable|string|max:255',
         'received_by' => 'nullable|string|max:255'
     ]);
+
+    if (!Auth::user()->canAccessProject($request->from_project_id)
+        || !Auth::user()->canAccessProject($request->to_project_id)) {
+        abort(403, 'غير مصرح لك بهذا المشروع');
+    }
     
     $scaffold = Scaffold::findOrFail($request->scaffold_id);
     
@@ -257,7 +264,10 @@ public function index()
     // ==========================================
     public function report()
     {
-        $scaffolds = Scaffold::with(['balances.project'])->get();
+        $projectIds = Auth::user()->accessibleProjectIds();
+        $scaffolds = Scaffold::with(['balances' => function ($q) use ($projectIds) {
+            $q->whereIn('project_id', $projectIds)->with('project');
+        }])->get();
         
         $reportData = [];
         
@@ -300,9 +310,14 @@ public function movements(Request $request, $id)
 {
     $scaffold = Scaffold::with(['movements.fromProject', 'movements.toProject', 'movements.createdBy'])
         ->findOrFail($id);
+
+    $userProjectIds = Auth::user()->accessibleProjectIds();
     
     // بناء الاستعلام الأساسي
-    $query = $scaffold->movements();
+    $query = $scaffold->movements()->where(function ($q) use ($userProjectIds) {
+        $q->whereIn('from_project_id', $userProjectIds)
+          ->orWhereIn('to_project_id', $userProjectIds);
+    });
     
     // فلتر التاريخ من
     if ($request->filled('from_date')) {
@@ -315,7 +330,7 @@ public function movements(Request $request, $id)
     }
     
     // فلتر المشروع
-    if ($request->filled('project_id') && $request->project_id != '') {
+    if ($request->filled('project_id') && in_array((int) $request->project_id, $userProjectIds, true)) {
         $query->where(function($q) use ($request) {
             $q->where('from_project_id', $request->project_id)
               ->orWhere('to_project_id', $request->project_id);
@@ -327,17 +342,7 @@ public function movements(Request $request, $id)
                       ->orderBy('id', 'desc')
                       ->get();
     
-    // جلب المشاريع التي لها حركات لهذه السقالة فقط
-    $projectIds = $scaffold->movements()
-        ->whereNotNull('from_project_id')
-        ->orWhereNotNull('to_project_id')
-        ->pluck('from_project_id')
-        ->merge($scaffold->movements()->pluck('to_project_id'))
-        ->filter()
-        ->unique()
-        ->values();
-    
-    $projects = Project::whereIn('id', $projectIds)
+    $projects = Project::whereIn('id', $userProjectIds)
         ->where('is_active', true)
         ->orderBy('name')
         ->get();
@@ -352,6 +357,10 @@ public function movements(Request $request, $id)
     // ==========================================
     public function getBalance($scaffoldId, $projectId)
     {
+        if (!Auth::user()->canAccessProject($projectId)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك'], 403);
+        }
+
         $scaffold = Scaffold::findOrFail($scaffoldId);
         $balance = $scaffold->getBalanceInProject($projectId);
         
@@ -426,7 +435,7 @@ public function reportWithAssemblies()
     $assemblies = Scaffold::whereHas('components')->with(['components.component'])->get();
     
     // جلب مشاريع المستخدم
-    $projectIds = Auth::user()->projects()->pluck('project_id')->toArray();
+    $projectIds = Auth::user()->accessibleProjectIds();
     $projects = Project::whereIn('id', $projectIds)->orderBy('name')->get();
     
     $reportData = [];

@@ -252,8 +252,7 @@
         </form>
 
         <div class="producer-company">
-            منظومة برمجية مقدمة من
-            <a href="https://www.2metech.com" target="_blank" rel="noopener">شركة 2ME للحلول التقنية</a>
+            {{ config('app.company_name') }}
         </div>
     </div>
 
