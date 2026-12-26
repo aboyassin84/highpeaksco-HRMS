@@ -77,7 +77,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- App Scripts -->
-    <script  src="{{ asset('assets/js/app.js') }}?v=20261226c"></script>
+    <script  src="{{ asset('assets/js/app.js') }}?v=20261226d"></script>
     <script>
     const companyName = "{{ config('app.company_name') }}";
     const logoUrl = "{{ asset('img/logoo.jpg') }}";

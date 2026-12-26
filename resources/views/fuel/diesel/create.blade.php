@@ -15,7 +15,7 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">المشروع</label>
-                        <select name="project_id" class="form-select" id="projectSelect" data-select2 data-placeholder="اختر المشروع...">
+                        <select name="project_id" class="form-select" id="projectSelect" data-placeholder="اختر المشروع...">
                             <option value="">اختر المشروع...</option>
                             @foreach($projects as $project)
                                 <option value="{{ $project->id }}" {{ $selectedProjectId == $project->id ? 'selected' : '' }}>
@@ -27,7 +27,7 @@
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label">الموظف / المدير</label>
-                        <select name="employee_id" class="form-select" id="employeeSelect" required data-select2 data-placeholder="ابحث بالاسم أو الرقم الوظيفي">
+                        <select name="employee_id" class="form-select no-select2" id="employeeSelect" required data-placeholder="ابحث بالاسم أو الرقم الوظيفي">
                             <option value="">اختر الموظف / المدير...</option>
                             @foreach($employees as $employee)
                                 <option value="{{ $employee->id }}" {{ (string) $selectedEmployeeId === (string) $employee->id ? 'selected' : '' }}>
@@ -41,7 +41,7 @@
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label">السيارة</label>
-                        <select name="vehicle_id" class="form-select" id="vehicleSelect" required data-select2 data-placeholder="ابحث باسم السيارة أو رقم اللوحة">
+                        <select name="vehicle_id" class="form-select no-select2" id="vehicleSelect" required data-placeholder="ابحث باسم السيارة أو رقم اللوحة">
                             <option value="">اختر السيارة...</option>
                             @foreach($vehicles as $vehicle)
                                 <option value="{{ $vehicle->id }}">
@@ -88,21 +88,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var optionsUrl = @json(route('fuel.diesel.options'));
     var loading = false;
 
-    function destroySelect2($el) {
-        if (!$el || !$el.length) {
-            return;
-        }
-        try {
-            if ($el.hasClass('select2-hidden-accessible') && $.fn.select2) {
-                $el.select2('destroy');
-            }
-        } catch (e) {}
-        $el.removeClass('select2-hidden-accessible');
-        $el.next('.select2-container').remove();
-    }
-
     function initSelect2($el) {
-        if (!$.fn.select2) {
+        if (!$.fn.select2 || $el.data('select2')) {
             return;
         }
         $el.select2({
@@ -118,14 +105,17 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function fillSelect($el, items, makeLabel, placeholder, selectedId) {
-        destroySelect2($el);
         $el.empty();
         $el.append(new Option(placeholder, '', true, !selectedId));
         (items || []).forEach(function (item) {
             var selected = selectedId && String(item.id) === String(selectedId);
             $el.append(new Option(makeLabel(item), item.id, false, selected));
         });
-        initSelect2($el);
+        if ($el.data('select2')) {
+            $el.trigger('change.select2');
+        } else {
+            initSelect2($el);
+        }
     }
 
     function loadDieselOptions(resetPerson) {

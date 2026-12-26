@@ -820,28 +820,6 @@ $(document).ready(function () {
 
 
 $(document).ready(function () {
-    if ($.fn.select2) {
-        const originalSelect2 = $.fn.select2;
-        $.fn.select2 = function (options) {
-            if (typeof options === 'string' && options === 'destroy') {
-                try {
-                    return originalSelect2.apply(this, arguments);
-                } catch (e) {
-                    this.removeClass('select2-hidden-accessible');
-                    this.next('.select2-container').remove();
-                    return this;
-                }
-            }
-            if (options && typeof options === 'object' && this.hasClass('select2-hidden-accessible')) {
-                try { originalSelect2.call(this, 'destroy'); } catch (e) {
-                    this.removeClass('select2-hidden-accessible');
-                    this.next('.select2-container').remove();
-                }
-            }
-            return originalSelect2.apply(this, arguments);
-        };
-    }
-
     function hrmsSelectIsCustom($el) {
         const el = $el[0];
         if (!el) return true;
@@ -874,13 +852,16 @@ $(document).ready(function () {
         if (!$el || !$el.length) {
             return;
         }
-        try {
-            if ($el.hasClass('select2-hidden-accessible')) {
-                $el.select2('destroy');
-            }
-        } catch (e) {}
-        $el.removeClass('select2-hidden-accessible');
-        $el.next('.select2-container').remove();
+        $el.each(function () {
+            const $s = $(this);
+            try {
+                if ($s.data('select2')) {
+                    $s.select2('destroy');
+                }
+            } catch (e) {}
+            $s.removeClass('select2-hidden-accessible');
+            $s.next('.select2-container').remove();
+        });
     }
 
     function hrmsEnhanceSelects(root, force) {
@@ -890,12 +871,10 @@ $(document).ready(function () {
         $selects.each(function () {
             const $el = $(this);
             if (hrmsSelectIsCustom($el)) {
-                hrmsDestroySelect2($el);
                 return;
             }
 
             if (!hrmsSelectWantsSearch($el)) {
-                hrmsDestroySelect2($el);
                 return;
             }
 
@@ -903,7 +882,7 @@ $(document).ready(function () {
                 return;
             }
 
-            if ($el.hasClass('select2-hidden-accessible')) {
+            if ($el.data('select2')) {
                 if (!force) return;
                 hrmsDestroySelect2($el);
             }
@@ -978,7 +957,15 @@ $(document).ready(function () {
         hrmsEnhanceSelects(e.target, true);
     });
 
-    $(document).ajaxComplete(function () {
+    $(document).ajaxComplete(function (event, xhr, settings) {
+        const url = (settings && settings.url) || '';
+        if (url.indexOf('/fuel/diesel/options') !== -1) {
+            return;
+        }
+        const type = (xhr && xhr.getResponseHeader && (xhr.getResponseHeader('content-type') || '')) || '';
+        if (type.indexOf('json') !== -1) {
+            return;
+        }
         hrmsEnhanceSelects(document);
     });
 
