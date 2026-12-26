@@ -829,7 +829,7 @@ public function convertToEmployee(Request $request, JobApplication $jobApplicati
         $ability = HrmsPermission::actionPermissionName('طلبات التوظيف', $action);
         $user = Auth::user();
 
-        if (!$user || (!$user->can($ability) && !$user->can(HrmsPermission::ACTIONS[$action] ?? $action))) {
+        if (!$user || !$user->can($ability)) {
             abort(403, 'غير مصرح لك');
         }
     }

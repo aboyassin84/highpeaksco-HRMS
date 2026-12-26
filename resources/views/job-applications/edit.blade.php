@@ -463,7 +463,7 @@
                                                         <a href="{{ route('job-applications.download-attachment', $jobApplication) }}" class="btn btn-sm btn-success">
                                                             <i class="fas fa-download"></i>
                                                         </a>
-                                                        @can('حذف')
+                                                        @can('طلبات التوظيف|حذف')
                                                         <a href="{{ route('job-applications.delete-attachment', $jobApplication) }}" 
                                                            class="btn btn-sm btn-danger"
                                                            onclick="return confirm('هل أنت متأكد من حذف الملف المرفق؟')">

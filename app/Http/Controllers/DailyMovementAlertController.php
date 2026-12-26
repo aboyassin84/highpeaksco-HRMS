@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\Department;
 use App\Models\Attendance;
 use Carbon\Carbon;
+use App\Support\HrmsPermission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,6 +20,8 @@ class DailyMovementAlertController extends Controller
      */
     public function create(Request $request)
     {
+        $this->authorizeDailyAlertAction('create');
+
         $user = Auth::user();
         $projectIds = $user->accessibleProjectIds();
 
@@ -345,6 +348,8 @@ class DailyMovementAlertController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorizeDailyAlertAction('create');
+
         $user = Auth::user();
         $projectIds = $user->accessibleProjectIds();
 
@@ -663,6 +668,8 @@ class DailyMovementAlertController extends Controller
      */
     public function print(Request $request, $date = null, $projectId = null)
     {
+        $this->authorizeDailyAlertAction('print');
+
         $user = Auth::user();
         $projectIds = $user->accessibleProjectIds();
 
@@ -719,6 +726,8 @@ class DailyMovementAlertController extends Controller
      */
     public function printSingle(DailyMovementAlert $alert)
     {
+        $this->authorizeDailyAlertAction('print');
+
         $user = Auth::user();
         $projectIds = $user->accessibleProjectIds();
 
@@ -780,6 +789,8 @@ class DailyMovementAlertController extends Controller
      */
     public function destroy(DailyMovementAlert $alert)
     {
+        $this->authorizeDailyAlertAction('delete');
+
         if ($alert->status === 'read') {
             return response()->json([
                 'success' => false,
@@ -811,5 +822,15 @@ class DailyMovementAlertController extends Controller
         $isWeeklyHoliday = $date->isDayOfWeek(strtolower($weeklyHoliday));
         $isOfficialHoliday = \App\Models\Holiday::where('date', $date->toDateString())->exists();
         return $isWeeklyHoliday || $isOfficialHoliday;
+    }
+
+    private function authorizeDailyAlertAction(string $action): void
+    {
+        $ability = HrmsPermission::actionPermissionName('تنبيهات الحركة اليومية', $action);
+        $user = Auth::user();
+
+        if (!$user || !$user->can($ability)) {
+            abort(403, 'غير مصرح لك');
+        }
     }
 }

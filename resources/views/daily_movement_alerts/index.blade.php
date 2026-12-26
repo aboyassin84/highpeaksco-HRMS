@@ -364,10 +364,12 @@
                 </p>
             </div>
         </div>
+        @can('تنبيهات الحركة اليومية|إضافة')
         <a href="{{ route('daily-movement-alerts.create') }}" class="btn-create">
             <i class="fas fa-plus"></i>
             تنبيه جديد
         </a>
+        @endcan
     </div>
 
     <!-- ===== إحصائيات ===== -->
@@ -534,11 +536,14 @@
                                             </form>
                                         @endif
                                         
+                                        @can('تنبيهات الحركة اليومية|طباعة')
                                         <a href="{{ route('daily-movement-alerts.print-report') }}?date={{ $report['date'] }}&project_id={{ $report['project_id'] }}" 
                                            class="action-btn btn-print" title="طباعة التقرير" target="_blank">
                                             <i class="fas fa-print"></i>
                                         </a>
+                                        @endcan
                                         
+                                        @can('تنبيهات الحركة اليومية|حذف')
                                         @if($isUnread && ($isCreator || $canViewAll))
                                             <form action="{{ route('daily-movement-alerts.destroy', $firstAlert ? $firstAlert->id : 0) }}" method="POST" class="d-inline">
                                                 @csrf @method('DELETE')
@@ -548,6 +553,7 @@
                                                 </button>
                                             </form>
                                         @endif
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

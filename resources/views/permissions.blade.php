@@ -107,7 +107,7 @@
                     <div class="d-flex align-items-center flex-wrap gap-2">
                         <div class="perm-search-wrap">
                             <i class="fas fa-search"></i>
-                            <input type="search" id="permSearch" class="form-control" placeholder="بحث في الصلاحيات والشاشات..." autocomplete="off">
+                            <input type="search" id="permSearch" class="form-control" placeholder="بحث ..." autocomplete="off">
                         </div>
                         <span id="permissionsCount" class="badge perm-count-badge">0 صلاحية</span>
                     </div>
